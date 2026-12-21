@@ -24,3 +24,8 @@ le jar dans `build/fusionmon/` en retirant seulement cet attribut. Si on change 
 `en_us.json` contient volontairement les textes français (choix de Yann) : Minecraft s'en sert pour toutes les langues sans
 traduction, le mod reste donc en français même si le jeu est en anglais. Modifier les deux fichiers à la fois. Les noms de fusion
 sont composés par Fusionmon avec les noms anglais des espèces : `FusionCalculatorMixin` lui donne les noms français.
+
+## Combats à plusieurs joueurs
+`BattleBuilder.pvp2v2` exige la liste des Pokémon de tête (`MidDuel.leads`) : lui passer `null` fait planter le serveur.
+Un spectateur ou un joueur sans Pokémon ne doit jamais être tiré au sort (`MidDuel.canFight`). `FullGameTest` joue une partie
+entière avec des joueurs simulés, en 1v1 et en 2v2 : à relancer dès qu'on touche au mini-duel ou au combat final.

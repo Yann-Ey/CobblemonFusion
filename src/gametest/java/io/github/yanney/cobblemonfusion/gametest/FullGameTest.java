@@ -1,0 +1,199 @@
+package io.github.yanney.cobblemonfusion.gametest;
+
+import com.arnau.fusionmon.fusion.FusionData;
+import com.cobblemon.mod.common.Cobblemon;
+import com.cobblemon.mod.common.api.Priority;
+import com.cobblemon.mod.common.api.battles.model.PokemonBattle;
+import com.cobblemon.mod.common.api.battles.model.actor.BattleActor;
+import com.cobblemon.mod.common.api.events.CobblemonEvents;
+import com.cobblemon.mod.common.api.events.battles.BattleVictoryEvent;
+import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
+import com.cobblemon.mod.common.battles.BattleRegistry;
+import com.cobblemon.mod.common.battles.ShowdownActionRequest;
+import com.cobblemon.mod.common.battles.ai.RandomBattleAI;
+import com.cobblemon.mod.common.pokemon.Pokemon;
+import com.mojang.authlib.GameProfile;
+import io.github.yanney.cobblemonfusion.config.FusionConfig;
+import io.github.yanney.cobblemonfusion.fusion.CaptureNews;
+import io.github.yanney.cobblemonfusion.fusion.FusionFactory;
+import io.github.yanney.cobblemonfusion.game.GameManager;
+import io.github.yanney.cobblemonfusion.game.MidDuel;
+import io.github.yanney.cobblemonfusion.game.Teams;
+import io.github.yanney.cobblemonfusion.network.FusionRevealPayload;
+import io.netty.channel.embedded.EmbeddedChannel;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * Une partie entière d'une minute avec des joueurs simulés, en 1v1 puis en 2v2 : départ, mini-duel à mi-partie
+ * avec absorption, reprise du chrono, téléportation, niveau commun et combat final joué jusqu'au bout.
+ */
+public class FullGameTest implements FabricGameTest {
+    private static final String[][] PAIRS = {
+            {"bulbasaur", "charmander"}, {"squirtle", "pikachu"}, {"eevee", "machop"}, {"vulpix", "gastly"},
+            {"abra", "oddish"}, {"growlithe", "poliwag"}, {"magikarp", "zubat"}, {"applin", "sandslash"}};
+    private static final int MAX_TICKS = 300000;
+    private static final List<BattleVictoryEvent> VICTORIES = new ArrayList<>();
+    private static boolean listening;
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "partie_1v1", timeoutTicks = MAX_TICKS)
+    public void fullGameOneVersusOne(GameTestHelper helper) {
+        playGame(helper, 2, false);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "partie_2v2", timeoutTicks = MAX_TICKS)
+    public void fullGameTwoVersusTwo(GameTestHelper helper) {
+        playGame(helper, 4, true);
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "shiny")
+    public void shinyFusionIsAnnouncedAsShiny(GameTestHelper helper) {
+        ServerPlayer player = join(helper, "Shiny", 0);
+        Pokemon fusion = FusionFactory.create(helper.getLevel(), PokemonSpecies.getByName("bulbasaur"),
+                PokemonSpecies.getByName("charmander"), 10, true);
+        helper.assertTrue(fusion.getShiny(), "la fusion doit être shiny");
+        helper.assertTrue(CaptureNews.rarity(fusion, player) == FusionRevealPayload.SHINY, "rareté shiny attendue");
+        player.getServer().getPlayerList().remove(player);
+        helper.succeed();
+    }
+
+    private static void playGame(GameTestHelper helper, int count, boolean teams) {
+        if (!listening) {
+            listening = true;
+            CobblemonEvents.BATTLE_VICTORY.subscribe(Priority.LOWEST, (Consumer<BattleVictoryEvent>) VICTORIES::add);
+        }
+        VICTORIES.clear();
+        MinecraftServer server = helper.getLevel().getServer();
+        FusionConfig.GameSettings cfg = FusionConfig.get().game;
+        for (int x = 0; x < 8; x++) for (int z = 0; z < 8; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        Vec3 arena = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(4, 1, 4)));
+        cfg.teams = teams;
+        cfg.arenaSet = true;
+        cfg.arenaX = arena.x;
+        cfg.arenaY = arena.y;
+        cfg.arenaZ = arena.z;
+        List<ServerPlayer> players = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            ServerPlayer p = join(helper, "Joueur" + (i + 1), i);
+            for (int k = 0; k < 2; k++) {
+                String[] pair = PAIRS[i * 2 + k];
+                Cobblemon.INSTANCE.getStorage().getParty(p).add(FusionFactory.create(helper.getLevel(),
+                        PokemonSpecies.getByName(pair[0]), PokemonSpecies.getByName(pair[1]), 20 + i, false));
+            }
+            players.add(p);
+        }
+        // Un caméraman en mode spectateur ne doit être mis ni dans une équipe ni dans un combat.
+        ServerPlayer camera = join(helper, "Camera", 0);
+        camera.setGameMode(GameType.SPECTATOR);
+        cfg.minMinutes = 1;
+        GameManager.start(server, 1);
+        Map<UUID, Integer> before = new HashMap<>();
+        for (ServerPlayer p : players) before.put(p.getUUID(), partySize(p));
+        boolean[] duelChecked = {false};
+        helper.onEachTick(() -> {
+            for (ServerPlayer p : players) {
+                // Un vrai client confirme ses téléportations : sans ça, les chunks autour du joueur ne tournent pas.
+                p.serverLevel().getChunkSource().move(p);
+                playRandomly(p);
+            }
+            if (VICTORIES.size() == 1 && !duelChecked[0]) {
+                duelChecked[0] = true;
+                checkDuel(helper, VICTORIES.get(0), before, count / 2);
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(VICTORIES.size() == 2, "combats gagnés : " + VICTORIES.size() + " sur 2");
+            helper.assertFalse(GameManager.isRunning(), "la partie doit être finie");
+            helper.assertFalse(MidDuel.active(), "le mini-duel doit être fini");
+            BattleVictoryEvent last = VICTORIES.get(1);
+            helper.assertTrue(last.getWinners().size() == count / 2 && last.getLosers().size() == count / 2,
+                    "camps du combat final incomplets");
+            for (ServerPlayer p : players) {
+                helper.assertTrue(p.position().distanceTo(arena) < 8, p.getScoreboardName() + " n'est pas dans l'arène");
+                for (Pokemon pk : Cobblemon.INSTANCE.getStorage().getParty(p)) {
+                    helper.assertTrue(pk.getLevel() == cfg.arenaLevel, "niveau d'arène : " + pk.getLevel());
+                }
+            }
+            if (teams) {
+                Teams.Side side = null;
+                for (BattleActor a : last.getWinners()) for (UUID id : a.getPlayerUUIDs()) {
+                    Teams.Side s = Teams.sideOf(server.getPlayerList().getPlayer(id));
+                    helper.assertTrue(side == null || side == s, "les gagnants doivent être de la même équipe");
+                    side = s;
+                }
+            }
+            for (ServerPlayer p : players) server.getPlayerList().remove(p);
+            server.getPlayerList().remove(camera);
+            cfg.minMinutes = 10;
+            cfg.teams = false;
+            cfg.arenaSet = false;
+        });
+    }
+
+    /** Chaque perdant a un Pokémon de moins, les gagnants gardent le même nombre, et toutes les équipes sont des fusions. */
+    private static void checkDuel(GameTestHelper helper, BattleVictoryEvent event, Map<UUID, Integer> before, int side) {
+        MinecraftServer server = helper.getLevel().getServer();
+        helper.assertTrue(event.getWinners().size() == side && event.getLosers().size() == side, "camps du mini-duel incomplets");
+        for (BattleActor a : event.getLosers()) for (UUID id : a.getPlayerUUIDs()) {
+            int size = partySize(server.getPlayerList().getPlayer(id));
+            helper.assertTrue(size == before.get(id) - 1, "le perdant doit perdre un Pokémon, il en a " + size);
+        }
+        for (BattleActor a : event.getWinners()) for (UUID id : a.getPlayerUUIDs()) {
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            helper.assertTrue(partySize(p) == before.get(id), "le gagnant doit garder son équipe");
+            for (Pokemon pk : Cobblemon.INSTANCE.getStorage().getParty(p)) {
+                helper.assertTrue(FusionData.isFusion(pk), "le Pokémon du gagnant n'est plus une fusion");
+            }
+        }
+    }
+
+    private static int partySize(ServerPlayer p) {
+        int n = 0;
+        for (Pokemon ignored : Cobblemon.INSTANCE.getStorage().getParty(p)) n++;
+        return n;
+    }
+
+    /** Joue un coup au hasard dès que Cobblemon attend le choix de ce joueur. */
+    private static void playRandomly(ServerPlayer player) {
+        PokemonBattle battle = BattleRegistry.INSTANCE.getBattleByParticipatingPlayer(player);
+        if (battle == null || battle.getEnded()) return;
+        BattleActor actor = battle.getActor(player);
+        if (actor == null || !actor.getMustChoose()) return;
+        ShowdownActionRequest request = actor.getRequest();
+        if (request == null || request.getWait()) return;
+        RandomBattleAI ai = new RandomBattleAI();
+        actor.setActionResponses(request.iterate(actor.getActivePokemon(),
+                (active, moves, force) -> ai.choose(active, battle, actor.getSide(), moves, force)));
+    }
+
+    private static ServerPlayer join(GameTestHelper helper, String name, int index) {
+        MinecraftServer server = helper.getLevel().getServer();
+        GameProfile profile = new GameProfile(UUID.randomUUID(), name);
+        ServerPlayer player = new ServerPlayer(server, helper.getLevel(), profile, ClientInformation.createDefault());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, CommonListenerCookie.createInitial(profile, false));
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1 + index * 2 % 6, 1, 2 + index)));
+        player.teleportTo(helper.getLevel(), at.x, at.y, at.z, 0f, 0f);
+        player.setInvulnerable(true);
+        return player;
+    }
+}

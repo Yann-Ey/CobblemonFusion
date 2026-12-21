@@ -60,7 +60,7 @@ public final class Teams {
         CHOSEN.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
         Collections.shuffle(players, random);
         for (ServerPlayer p : players) {
-            if (CHOSEN.containsKey(p.getUUID())) continue;
+            if (p.isSpectator() || CHOSEN.containsKey(p.getUUID())) continue;
             CHOSEN.put(p.getUUID(), members(server, Side.RED).size() <= members(server, Side.BLUE).size() ? Side.RED : Side.BLUE);
         }
         apply(server);

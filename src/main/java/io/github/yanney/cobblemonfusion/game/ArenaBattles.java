@@ -59,7 +59,7 @@ public final class ArenaBattles {
         if (!FusionConfig.get().game.autoBattle) return;
         if (Teams.enabled() && startTeamBattle(server)) return;
         List<UUID> ids = new ArrayList<>();
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) ids.add(p.getUUID());
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (MidDuel.canFight(p)) ids.add(p.getUUID());
         if (ids.size() < 2) return;
         Collections.shuffle(ids);
         holder = ids.get(0);
@@ -138,8 +138,8 @@ public final class ArenaBattles {
             GameManager.title(p, Component.translatable("game.cobblemonfusion.battle.title").withStyle(ChatFormatting.RED), vs);
             p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.MASTER, 1f, 1.2f);
         }
-        BattleStartResult result = BattleBuilder.INSTANCE.pvp2v2(List.of(red.get(0), red.get(1), blue.get(0), blue.get(1)),
-                null, BattleFormat.Companion.getGEN_9_MULTI(), false, true);
+        List<ServerPlayer> four = List.of(red.get(0), red.get(1), blue.get(0), blue.get(1));
+        BattleStartResult result = BattleBuilder.INSTANCE.pvp2v2(four, MidDuel.leads(four), BattleFormat.Companion.getGEN_9_MULTI(), false, true);
         if (result instanceof SuccessfulBattleStart ok) {
             battleId = ok.getBattle().getBattleId();
             return true;
