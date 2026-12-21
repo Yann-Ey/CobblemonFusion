@@ -1,0 +1,66 @@
+package io.github.yanney.cobblemonfusion.gametest;
+
+import com.arnau.fusionmon.fusion.FusionData;
+import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
+import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
+import com.cobblemon.mod.common.pokemon.Pokemon;
+import io.github.yanney.cobblemonfusion.fusion.BlockTable;
+import io.github.yanney.cobblemonfusion.fusion.BossFusion;
+import io.github.yanney.cobblemonfusion.fusion.FusionFactory;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** Les fusions sortent bien de Fusionmon, et les tables des blocs sont stables pendant une partie. */
+public class FusionGameTest implements FabricGameTest {
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "fusion")
+    public void wildFusionIsCreatedBySpeciesPair(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Pokemon fusion = FusionFactory.create(level, PokemonSpecies.getByName("bulbasaur"),
+                PokemonSpecies.getByName("charmander"), 10, false);
+        helper.assertTrue(FusionData.isFusion(fusion), "Fusionmon n'a pas fusionné le Pokémon");
+        helper.assertTrue(fusion.getLevel() == 10, "mauvais niveau : " + fusion.getLevel());
+        Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
+        PokemonEntity entity = FusionFactory.spawn(level, fusion, at, null);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(entity.isAlive(), "la fusion sauvage a disparu");
+            helper.assertTrue(entity.getOwnerUUID() == null, "la fusion doit être sauvage");
+            entity.discard();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "fusion_table")
+    public void blockTableIsStableForAGameSeed(GameTestHelper helper) {
+        BlockTable.reset(42L);
+        BlockTable.Entry first = BlockTable.get(Blocks.STONE);
+        BlockTable.Entry again = BlockTable.get(Blocks.STONE);
+        helper.assertTrue(first == again, "le même bloc doit donner la même fusion pendant une partie");
+        BlockTable.reset(42L);
+        BlockTable.Entry replay = BlockTable.get(Blocks.STONE);
+        helper.assertTrue(first.head() == replay.head() && first.body() == replay.body(),
+                "la même graine doit redonner la même table (parties rejouables)");
+        helper.assertFalse(first.items().isEmpty(), "chaque bloc doit avoir au moins un objet bonus");
+        helper.succeed();
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "fusion_boss", timeoutTicks = 100)
+    public void bossIsAGiantPersistentLegendaryFusion(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
+        var player = helper.makeMockServerPlayerInLevel();
+        PokemonEntity boss = BossFusion.spawn(level, helper.absolutePos(new BlockPos(2, 2, 2)), player, new java.util.Random(7));
+        helper.assertTrue(BossFusion.isBoss(boss.getPokemon()), "le boss n'est pas marqué");
+        helper.assertTrue(FusionData.isFusion(boss.getPokemon()), "le boss doit être une fusion");
+        helper.assertTrue(boss.getPokemon().getScaleModifier() > 1.5f, "le boss doit être géant");
+        helper.assertTrue(boss.isPersistenceRequired(), "le boss peut disparaître tout seul");
+        boss.discard();
+        player.discard();
+        helper.succeed();
+    }
+}

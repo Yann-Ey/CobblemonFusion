@@ -1,0 +1,25 @@
+# Cahier de tests — Cobblemon Fusion
+
+Règle : un test est **OK** seulement avec une preuve (capture d'écran ou ligne de log). Sinon il est **KO** ou **NON TESTÉ**.
+Profil : Fabric 1.21.1, Cobblemon 1.8.4, Fusionmon 0.2.3-beta, Mega Showdown (facultatif), ce mod. Monde normal neuf.
+
+## Série A — Partie
+- A1. `/fusion menu` ouvre le menu ; « Lancer la partie » démarre le chrono (barre violette) et propose le starter.
+- A2. Le starter choisi est une fusion (nom mélangé, modèle mélangé).
+- A3. Casser de la pierre ~20 fois : des fusions sortent, toujours la **même** pour la pierre ; `/fusion debug table` en visant la pierre l'annonce.
+- A4. Les blocs donnent aussi leur drop normal + parfois un objet bonus.
+- A5. Une fusion sauvage se combat et se capture normalement.
+
+## Série B — Rebondissements
+- B1. `/fusion debug boss` : fusion géante de deux légendaires, barre de boss rouge, message à tous.
+- B2. Battre le boss → objet de récompense. Capturer le boss → très difficile ; une fois capturé : taille normale, IV 31.
+- B3. `/fusion debug duel` (2 joueurs) : annonce, combat au niveau 30, chrono en pause ; le perdant perd un Pokémon, absorbé par le Pokémon de tête du gagnant (message violet).
+
+## Série C — Fin
+- C1. Fin du chrono (ou `/fusion arena`) : décompte, stade recollé au-dessus de 0,0, téléportation face à face, niveau 50.
+- C2. 1v1 : combat final automatique. 2v2 (`/fusion equipe <joueur> rouge|bleu`) : combat 2 contre 2.
+- C3. Bilan de fin affiché dans le chat.
+
+## Série D — Robustesse
+- D1. Aucune exception venant de `cobblemonfusion` ou `fusionmon` dans `latest.log`.
+- D2. Hors partie, casser des blocs ne fait rien de spécial.

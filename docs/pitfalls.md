@@ -1,0 +1,16 @@
+# Pièges connus (à lire avant de coder)
+
+## Hérités du One Block (même stack)
+- **Cobblemon 1.8 en dev** : il faut GraalVM en `localRuntime` (sinon le jeu se fige au chargement, `NoClassDefFoundError: org/graalvm/polyglot/HostAccess`).
+- **Serveur de dev** : icu4j (bibliothèque client de Minecraft) est retiré par Loom ; GraalVM en a besoin → `devServerExtra` dans build.gradle. Testé par `tools/ci/server-smoke.sh` en CI.
+- **Fonctions Kotlin de Cobblemon depuis Java** : compagnon → `PokemonProperties.Companion.parse(...)` ; paramètres par défaut non générés → les passer tous ; observables → `subscribe(Priority.NORMAL, (Consumer<Event>) Classe::methode)` (le cast évite l'ambiguïté avec la surcharge Kotlin).
+- **Ne jamais recompiler pendant qu'un jeu de test tourne** (jar verrouillé sous Windows, crash).
+- Noms français des Pokémon : vérifier (ex. Lewsor = Elgyem, Neitram = Beheeyem).
+- **Mixin client sans refmap = crash dans le vrai jeu** : les mixins client vont dans `src/client/resources/<modid>.client.mixins.json`. `tools/ci/check_jar.py` le vérifie.
+- **GameTest** : deux tests qui touchent le même état global doivent avoir des `batch` différents.
+
+## Propres à Fusion
+- **Fusionmon est obligatoire** (client et serveur). Il annonce Cobblemon 1.7.3 à 1.8.2 ; nous tournons en 1.8.4 : sa compatibilité est vérifiée par le serveur de test de la CI et doit l'être en jeu (modèles des fusions).
+- **Une fusion ne se refusionne pas** : `FusionService.makeFusion` attend deux Pokémon normaux. Pour fusionner une fusion, repartir de sa tête (`FusionData.readHead`) : voir `MidDuel.absorb`.
+- **Fusions jamais vues = silhouettes** côté Fusionmon (Fusion Album) dans ses écrans de fusion : comportement normal, pas un bug du mod.
+- **Pas de réseau vers CurseMaven depuis la session cloud de Claude** : compiler en local avec `-PfusionStub` ; la vraie compilation et les tests passent par la CI.

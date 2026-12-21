@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "cobblemonfusion-gametest",
+  "version": "1.0.0",
+  "name": "Cobblemon Fusion - tests en jeu",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": [
+      "io.github.yanney.cobblemonfusion.gametest.FusionGameTest"
+    ]
+  },
+  "depends": {
+    "cobblemonfusion": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}
