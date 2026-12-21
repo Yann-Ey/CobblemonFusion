@@ -75,7 +75,10 @@ public final class GameStats {
     }
 
     public static void announce(MinecraftServer server) {
-        if (!FusionConfig.get().game.endOfGameStats || STATS.isEmpty()) return;
+        if (!FusionConfig.get().game.endOfGameStats) return;
+        // Un joueur qui n'a rien trouvé apparaît quand même, à zéro.
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (!p.isSpectator()) of(p);
+        if (STATS.isEmpty()) return;
         server.getPlayerList().broadcastSystemMessage(Component.translatable("stats.cobblemonfusion.title")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), false);
         for (Stats s : STATS.values()) {

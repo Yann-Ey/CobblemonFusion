@@ -1,5 +1,6 @@
 package io.github.yanney.cobblemonfusion.client;
 
+import com.cobblemon.mod.common.client.CobblemonClient;
 import com.cobblemon.mod.common.client.gui.summary.widgets.ModelWidget;
 import io.github.yanney.cobblemonfusion.network.FusionRevealPayload;
 import io.github.yanney.cobblemonfusion.network.HudPayload;
@@ -58,7 +59,9 @@ final class FusionHud {
         if (mc.options.hideGui || mc.player == null) return;
         float partial = delta.getGameTimeDeltaPartialTick(false);
         boardTop = Integer.MAX_VALUE;
-        if (ClientGameState.hudVisible && ClientGameState.hud != null) renderBoard(g, mc, ClientGameState.hud);
+        // En combat, Cobblemon affiche son journal au même endroit : on lui laisse la place.
+        boolean inBattle = CobblemonClient.INSTANCE.getBattle() != null;
+        if (!inBattle && ClientGameState.hudVisible && ClientGameState.hud != null) renderBoard(g, mc, ClientGameState.hud);
         if (card != null) renderCard(g, mc, partial);
     }
 
