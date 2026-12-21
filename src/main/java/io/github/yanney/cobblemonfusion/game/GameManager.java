@@ -7,6 +7,8 @@ import io.github.yanney.cobblemonfusion.CobblemonFusion;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
 import io.github.yanney.cobblemonfusion.fusion.BlockTable;
 import io.github.yanney.cobblemonfusion.fusion.BossFusion;
+import io.github.yanney.cobblemonfusion.network.HudPayload;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -42,6 +44,8 @@ public final class GameManager {
     /** Hasard de la partie : graine tirée au lancement (fixable avec /fusion debug seed pour rejouer). */
     private static Random random = new Random();
     private static Long forcedSeed;
+    /** Identifiant de la partie en cours, envoyé au client (le Fusiodex se vide quand il change). */
+    private static int gameId;
     /** Le collage progressif du stade commence au plus tard 60 s avant la fin. */
     private static final int ARENA_LEAD_SECONDS = 60;
 
@@ -59,6 +63,10 @@ public final class GameManager {
         return random;
     }
 
+    public static int gameId() {
+        return gameId;
+    }
+
     /** La prochaine partie utilisera cette graine (tables des blocs et tirages identiques). */
     public static void forceSeed(Long seed) {
         forcedSeed = seed;
@@ -70,6 +78,7 @@ public final class GameManager {
         stop(server, false);
         long seed = forcedSeed != null ? forcedSeed : new Random().nextLong();
         random = new Random(seed);
+        gameId = (int) (seed ^ (seed >>> 32) ^ System.nanoTime());
         BlockTable.reset(seed);
         running = true;
         duelDone = false;
@@ -111,6 +120,7 @@ public final class GameManager {
             bar.removeAllPlayers();
             bar = null;
         }
+        if (running) sendHud(server, HudPayload.stopped());
         ArenaBattles.reset();
         MidDuel.reset();
         BossFusion.clear();
@@ -126,8 +136,32 @@ public final class GameManager {
         if (running && bar != null) bar.addPlayer(player);
     }
 
+    /** Tableau de partie (petit HUD) : envoyé à tous une fois par seconde. */
+    private static void tickHud(MinecraftServer server) {
+        if (server.getTickCount() % 20 != 0) return;
+        int nextEvent = HudPayload.EVENT_ARENA;
+        long eventIn = ticksLeft / 20;
+        FusionConfig.TwistSettings tw = FusionConfig.get().twists;
+        if (MidDuel.active()) {
+            nextEvent = HudPayload.EVENT_DUEL_NOW;
+            eventIn = 0;
+        } else if (!duelDone && tw.midDuel) {
+            nextEvent = HudPayload.EVENT_DUEL;
+            eventIn = Math.max(0, (ticksLeft - totalTicks * (100 - tw.duelAtPercent) / 100) / 20);
+        }
+        sendHud(server, new HudPayload(true, gameId, (int) Math.max(0, ticksLeft / 20), nextEvent, (int) eventIn,
+                GameStats.rows(server)));
+    }
+
+    private static void sendHud(MinecraftServer server, HudPayload payload) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (ServerPlayNetworking.canSend(p, HudPayload.TYPE)) ServerPlayNetworking.send(p, payload);
+        }
+    }
+
     public static void tick(MinecraftServer server) {
         if (!running) return;
+        tickHud(server);
         // Pendant le mini-duel, le chrono est en pause.
         if (MidDuel.active()) {
             if (ticksLeft % 20 == 0) bar.setName(barName());

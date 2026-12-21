@@ -50,6 +50,13 @@ public final class FusionFactory {
         return pool.get(random.nextInt(pool.size()));
     }
 
+    /** Légendaire, fabuleux, Ultra-Chimère ou paradoxe. */
+    public static boolean isRare(Species species) {
+        if (species == null) return false;
+        for (String label : species.getLabels()) if (RARE_LABELS.contains(label)) return true;
+        return false;
+    }
+
     /** Une espèce légendaire au hasard (boss), ou n'importe laquelle s'il n'y en a pas. */
     public static Species randomLegendary(Random random) {
         return randomSpecies(random, 1.0);

@@ -6,7 +6,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
+import io.github.yanney.cobblemonfusion.network.HudPayload;
+
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 
@@ -15,6 +21,8 @@ public final class GameStats {
     private static final class Stats {
         String name;
         int fusions, bossesDefeated, bossesCaptured, duelsWon;
+        /** Types de blocs dont ce joueur a déjà sorti la fusion pendant la partie. */
+        final Set<String> discovered = new HashSet<>();
     }
 
     private static final Map<UUID, Stats> STATS = new LinkedHashMap<>();
@@ -33,6 +41,25 @@ public final class GameStats {
 
     public static void fusionFound(ServerPlayer p) {
         of(p).fusions++;
+    }
+
+    /** Note le bloc comme découvert ; renvoie true la première fois pour ce joueur. */
+    public static boolean discover(ServerPlayer p, String blockId) {
+        return of(p).discovered.add(blockId);
+    }
+
+    /** Lignes du tableau de partie, dans l'ordre d'arrivée des joueurs connectés. */
+    public static List<HudPayload.Row> rows(MinecraftServer server) {
+        List<HudPayload.Row> rows = new ArrayList<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p.isSpectator()) continue;
+            Stats s = STATS.get(p.getUUID());
+            Teams.Side side = Teams.enabled() ? Teams.sideOf(p) : null;
+            rows.add(new HudPayload.Row(p.getGameProfile().getName(), side == null ? -1 : side.ordinal(),
+                    s == null ? 0 : s.fusions, s == null ? 0 : s.discovered.size(),
+                    s == null ? 0 : s.bossesDefeated + s.bossesCaptured));
+        }
+        return rows;
     }
 
     public static void bossDefeated(ServerPlayer p) {

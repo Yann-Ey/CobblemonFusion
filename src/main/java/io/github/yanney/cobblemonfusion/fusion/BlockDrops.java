@@ -5,9 +5,10 @@ import io.github.yanney.cobblemonfusion.CobblemonFusion;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
 import io.github.yanney.cobblemonfusion.game.GameManager;
 import io.github.yanney.cobblemonfusion.game.GameStats;
+import io.github.yanney.cobblemonfusion.network.FusionRevealPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -43,7 +44,7 @@ public final class BlockDrops {
                 return;
             }
             BlockTable.Entry entry = BlockTable.get(state.getBlock());
-            if (random.nextDouble() < cfg.blocks.pokemonChance) spawnFusion(level, pos, sp, entry, random);
+            if (random.nextDouble() < cfg.blocks.pokemonChance) spawnFusion(level, pos, sp, id, entry, random);
             if (random.nextDouble() < cfg.blocks.itemChance && !entry.items().isEmpty()) {
                 dropItem(level, pos, entry.items().get(random.nextInt(entry.items().size())), random);
             }
@@ -53,17 +54,43 @@ public final class BlockDrops {
         }
     }
 
-    private static void spawnFusion(ServerLevel level, BlockPos pos, ServerPlayer player, BlockTable.Entry entry, Random random) {
+    private static void spawnFusion(ServerLevel level, BlockPos pos, ServerPlayer player, String blockId, BlockTable.Entry entry,
+                                    Random random) {
         boolean shiny = random.nextInt(FusionConfig.get().blocks.shinyOneIn) == 0;
         Pokemon fusion = FusionFactory.create(level, entry.head(), entry.body(), FusionFactory.blockLevel(random), shiny);
         Vec3 at = Vec3.atBottomCenterOf(pos);
-        FusionFactory.spawn(level, fusion, at, player.position());
-        level.sendParticles(ParticleTypes.WITCH, at.x, at.y + 0.6, at.z, 25, 0.4, 0.5, 0.4, 0.05);
+        // Sans ça, Cobblemon fait disparaître la fusion dès qu'on s'éloigne : elle doit attendre d'être capturée.
+        FusionFactory.spawn(level, fusion, at, player.position()).setPersistenceRequired();
+        int rarity = FusionReveal.rarity(entry.head(), entry.body(), shiny);
+        FusionReveal.effects(level, at, rarity);
         level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.2f, 0.7f + random.nextFloat() * 0.6f);
-        Component name = fusion.getDisplayName(false).copy().withStyle(shiny ? ChatFormatting.GOLD : ChatFormatting.LIGHT_PURPLE);
+        ChatFormatting color = switch (rarity) {
+            case FusionRevealPayload.LEGENDARY -> ChatFormatting.DARK_PURPLE;
+            case FusionRevealPayload.SHINY -> ChatFormatting.GOLD;
+            default -> ChatFormatting.LIGHT_PURPLE;
+        };
+        Component name = fusion.getDisplayName(false).copy().withStyle(color);
         player.displayClientMessage(Component.translatable(shiny ? "drop.cobblemonfusion.fusion_shiny" : "drop.cobblemonfusion.fusion",
                 name), true);
         GameStats.fusionFound(player);
+        boolean first = GameStats.discover(player, blockId);
+        FusionReveal.card(player, blockId, entry.head(), entry.body(), fusion, rarity, first);
+        if (first) announceDiscovery(level, player, blockId, name);
+        if (rarity == FusionRevealPayload.LEGENDARY) {
+            level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("drop.cobblemonfusion.legendary",
+                    player.getDisplayName(), name).withStyle(ChatFormatting.DARK_PURPLE), false);
+        }
+    }
+
+    /** Première fois qu'un joueur sort la fusion d'un type de bloc : les autres le voient dans le chat. */
+    private static void announceDiscovery(ServerLevel level, ServerPlayer player, String blockId, Component name) {
+        Component block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(blockId))
+                .map(b -> (Component) b.getName()).orElse(Component.literal(blockId));
+        Component msg = Component.translatable("drop.cobblemonfusion.discovery", player.getDisplayName(), block, name)
+                .withStyle(ChatFormatting.GRAY);
+        for (ServerPlayer other : level.getServer().getPlayerList().getPlayers()) {
+            if (other != player) other.sendSystemMessage(msg);
+        }
     }
 
     private static void dropItem(ServerLevel level, BlockPos pos, Item item, Random random) {
