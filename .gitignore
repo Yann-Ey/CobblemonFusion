@@ -12,3 +12,4 @@ maps/
 server-smoke.log
 .gemini-tmp/
 .locks/
+logs/
