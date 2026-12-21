@@ -12,6 +12,7 @@ import io.github.yanney.cobblemonfusion.CobblemonFusion;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
 import io.github.yanney.cobblemonfusion.game.GameManager;
 import io.github.yanney.cobblemonfusion.game.GameStats;
+import io.github.yanney.cobblemonfusion.network.FusionRevealPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -65,8 +66,9 @@ public final class BossFusion {
 
     public static PokemonEntity spawn(ServerLevel level, BlockPos pos, ServerPlayer player, Random random) {
         FusionConfig.TwistSettings cfg = FusionConfig.get().twists;
-        Pokemon boss = FusionFactory.create(level, FusionFactory.randomLegendary(random), FusionFactory.randomLegendary(random),
-                cfg.bossLevel, random.nextInt(FusionConfig.get().blocks.shinyOneIn) == 0);
+        var head = FusionFactory.randomLegendary(random);
+        var body = FusionFactory.randomOther(random, 1.0, head);
+        Pokemon boss = FusionFactory.create(level, head, body, cfg.bossLevel, random.nextInt(FusionConfig.get().blocks.shinyOneIn) == 0);
         boss.getPersistentData().putBoolean(TAG, true);
         boss.setScaleModifier(cfg.bossScale);
         Vec3 at = Vec3.atBottomCenterOf(pos);
@@ -85,6 +87,7 @@ public final class BossFusion {
         }
         GameManager.title(player, Component.translatable("boss.cobblemonfusion.title").withStyle(ChatFormatting.DARK_RED),
                 name);
+        FusionReveal.card(player, "", head, body, boss, FusionRevealPayload.BOSS, false);
         CobblemonFusion.LOGGER.info("Boss fusion {} en {}", boss.getSpecies().getName(), pos.toShortString());
         return entity;
     }

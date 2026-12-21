@@ -19,3 +19,8 @@
 Le jar de Fusionmon 0.2.3-beta déclare `Fabric-Loom-Version: 1.18.4` dans son manifeste. Notre Loom 1.11.8 refuse alors de le
 charger (« Mod was built with a newer version of Loom »), et Loom 1.18 exige Java 25 pour Gradle. `build.gradle` recopie donc
 le jar dans `build/fusionmon/` en retirant seulement cet attribut. Si on change de version de Fusionmon, la copie est refaite.
+
+## Français partout
+`en_us.json` contient volontairement les textes français (choix de Yann) : Minecraft s'en sert pour toutes les langues sans
+traduction, le mod reste donc en français même si le jeu est en anglais. Modifier les deux fichiers à la fois. Les noms de fusion
+sont composés par Fusionmon avec les noms anglais des espèces : `FusionCalculatorMixin` lui donne les noms français.

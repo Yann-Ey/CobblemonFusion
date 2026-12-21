@@ -7,6 +7,7 @@ import io.github.yanney.cobblemonfusion.config.FusionConfig;
 import io.github.yanney.cobblemonfusion.fusion.BlockTable;
 import io.github.yanney.cobblemonfusion.fusion.BossFusion;
 import io.github.yanney.cobblemonfusion.fusion.FusionFactory;
+import io.github.yanney.cobblemonfusion.fusion.FusionReveal;
 import io.github.yanney.cobblemonfusion.game.ArenaStructure;
 import io.github.yanney.cobblemonfusion.game.GameManager;
 import io.github.yanney.cobblemonfusion.game.GameSetup;
@@ -158,6 +159,11 @@ public final class FusionCommands {
                             var fusion = FusionFactory.create(p.serverLevel(), e.head(), e.body(),
                                     FusionFactory.blockLevel(GameManager.random()), false);
                             FusionFactory.spawn(p.serverLevel(), fusion, inFront(p), p.position());
+                            // Même mise en scène qu'en partie (particules + carte), pour la tester sans casser de blocs.
+                            int rarity = FusionReveal.rarity(e.head(), e.body(), false);
+                            FusionReveal.effects(p.serverLevel(), inFront(p), rarity);
+                            FusionReveal.card(p, net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString(),
+                                    e.head(), e.body(), fusion, rarity, true);
                             return 1;
                         }))
                         .then(Commands.literal("boss").executes(ctx -> {
@@ -186,7 +192,7 @@ public final class FusionCommands {
 
     private static BlockState lookedBlock(ServerPlayer p) {
         Vec3 eye = p.getEyePosition();
-        Vec3 end = eye.add(p.getLookAngle().scale(8));
+        Vec3 end = eye.add(p.getLookAngle().scale(32));
         BlockHitResult hit = p.level().clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, p));
         if (hit.getType() != HitResult.Type.BLOCK) return null;
         BlockState state = p.level().getBlockState(hit.getBlockPos());

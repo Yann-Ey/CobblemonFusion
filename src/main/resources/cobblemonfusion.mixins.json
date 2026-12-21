@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "io.github.yanney.cobblemonfusion.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "FusionCalculatorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

@@ -3,7 +3,7 @@
 
 Sans elle, le mod marche dans le jeu de test (noms lisibles) mais plante dans un vrai jeu
 (noms « intermediary ») : c'est arrivé le 21/12 avec WorldOpenFlowsMixin (crash à la création du monde).
-Les mixins qui visent Cobblemon (remap = false) n'en ont pas besoin.
+Les mixins qui visent Cobblemon ou Fusionmon (remap = false) n'en ont pas besoin.
 """
 import glob, json, re, sys, zipfile
 
@@ -24,8 +24,8 @@ with zipfile.ZipFile(jars[0]) as jar:
             for mixin in config.get(side, []):
                 cls = f"{package}/{mixin.replace('.', '/')}"
                 source = jar.read(cls + '.class').decode('latin-1') if cls + '.class' in names else ''
-                if 'remap' in source and re.search(r'com/cobblemon', source) and cls not in refmap:
-                    continue  # vise Cobblemon (remap = false) : pas de refmap
+                if 'remap' in source and re.search(r'com[/.](cobblemon|arnau)', source) and cls not in refmap:
+                    continue  # vise Cobblemon ou Fusionmon (remap = false) : pas de refmap
                 if cls not in refmap:
                     errors.append(f"{config_name} : {mixin} absent du refmap {refmap_name}")
 for e in errors:
