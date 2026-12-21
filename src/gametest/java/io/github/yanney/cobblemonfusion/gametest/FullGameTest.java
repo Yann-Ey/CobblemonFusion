@@ -64,6 +64,28 @@ public class FullGameTest implements FabricGameTest {
         playGame(helper, 4, true);
     }
 
+    @GameTest(template = EMPTY_STRUCTURE, batch = "absorption")
+    public void absorbedPokemonNeverFusesWithItsOwnSpecies(GameTestHelper helper) {
+        MidDuel.reset();
+        ServerPlayer winner = join(helper, "Gagnant", 0), loser = join(helper, "Perdant", 1);
+        var species = PokemonSpecies.getByName("bulbasaur");
+        Cobblemon.INSTANCE.getStorage().getParty(winner).add(species.create(20));
+        // Le perdant n'a que des fusions à tête de Bulbizarre : le gagnant doit prendre leur corps.
+        for (String body : new String[]{"charmander", "squirtle"}) Cobblemon.INSTANCE.getStorage().getParty(loser)
+                .add(FusionFactory.create(helper.getLevel(), species, PokemonSpecies.getByName(body), 10, false));
+        MidDuel.absorb(winner, loser, new java.util.Random(1));
+        Pokemon result = Cobblemon.INSTANCE.getStorage().getParty(winner).get(0);
+        helper.assertTrue(FusionData.isFusion(result), "le Pokémon du gagnant doit être une fusion");
+        helper.assertTrue(FusionData.readBody(result, helper.getLevel().registryAccess()).getSpecies() != species,
+                "fusion d'une espèce avec elle-même");
+        helper.assertTrue(result.getLevel() == 20, "niveau perdu : " + result.getLevel());
+        helper.assertTrue(partySize(loser) == 1, "le perdant doit perdre un Pokémon");
+        var list = helper.getLevel().getServer().getPlayerList();
+        list.remove(winner);
+        list.remove(loser);
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "shiny")
     public void shinyFusionIsAnnouncedAsShiny(GameTestHelper helper) {
         ServerPlayer player = join(helper, "Shiny", 0);
@@ -159,6 +181,7 @@ public class FullGameTest implements FabricGameTest {
         for (BattleActor a : event.getWinners()) for (UUID id : a.getPlayerUUIDs()) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             helper.assertTrue(partySize(p) == before.get(id), "le gagnant doit garder son équipe");
+            helper.assertTrue(Cobblemon.INSTANCE.getStorage().getParty(p).get(0).getLevel() >= 20, "le gagnant a perdu des niveaux");
             for (Pokemon pk : Cobblemon.INSTANCE.getStorage().getParty(p)) {
                 helper.assertTrue(FusionData.isFusion(pk), "le Pokémon du gagnant n'est plus une fusion");
             }

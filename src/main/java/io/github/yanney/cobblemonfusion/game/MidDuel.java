@@ -187,7 +187,7 @@ public final class MidDuel {
      * Le perdant perd un Pokémon tiré au sort ; il devient le corps du Pokémon de tête du gagnant.
      * Si le perdant n'a qu'un seul Pokémon, il le garde (sinon il ne pourrait plus jouer).
      */
-    static void absorb(ServerPlayer winner, ServerPlayer loser, Random random) {
+    public static void absorb(ServerPlayer winner, ServerPlayer loser, Random random) {
         PlayerPartyStore lp = Cobblemon.INSTANCE.getStorage().getParty(loser);
         PlayerPartyStore wp = Cobblemon.INSTANCE.getStorage().getParty(winner);
         List<Integer> slots = new ArrayList<>();
@@ -195,34 +195,46 @@ public final class MidDuel {
         int targetSlot = -1;
         for (int i = 0; i < 6 && targetSlot < 0; i++) if (wp.get(i) != null) targetSlot = i;
         if (slots.size() < 2 || targetSlot < 0) {
-            server.getPlayerList().broadcastSystemMessage(Component.translatable("duel.cobblemonfusion.no_absorb",
+            winner.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("duel.cobblemonfusion.no_absorb",
                     loser.getDisplayName()).withStyle(ChatFormatting.GRAY), false);
             return;
         }
-        Pokemon taken = lp.get(slots.get(random.nextInt(slots.size())));
         Pokemon target = wp.get(targetSlot);
         var registry = winner.serverLevel().registryAccess();
         // Une fusion ne se refusionne pas : on repart de la tête du gagnant et on prend la tête de la victime comme corps.
         Pokemon head = FusionData.isFusion(target) ? FusionData.readHead(target, registry) : target;
-        Pokemon body = FusionData.isFusion(taken) ? FusionData.readHead(taken, registry) : taken;
+        // Une espèce fusionnée avec elle-même ne se voit pas : on cherche un Pokémon (sa tête, sinon son corps) différent.
+        Collections.shuffle(slots, random);
+        Pokemon taken = lp.get(slots.get(0));
+        Pokemon body = bodyFor(head, taken, registry);
+        for (int i = 1; i < slots.size() && body.getSpecies() == head.getSpecies(); i++) {
+            Pokemon other = lp.get(slots.get(i));
+            Pokemon otherBody = bodyFor(head, other, registry);
+            if (otherBody.getSpecies() == head.getSpecies()) continue;
+            taken = other;
+            body = otherBody;
+        }
         int level = Math.max(target.getLevel(), taken.getLevel());
         Component oldName = target.getDisplayName(false).copy();
         Component takenName = taken.getDisplayName(false).copy();
         lp.remove(taken);
-        if (head != target) {
-            wp.remove(target);
-            head.setLevel(level);
-            FusionService.makeFusion(registry, head, body, false, false);
-            wp.set(targetSlot, head);
-        } else {
-            FusionService.makeFusion(registry, target, body, false, false);
-            target.setLevel(level);
-        }
+        // On retire puis on repose le Pokémon : sinon l'écran du gagnant garde l'ancien nom et l'ancien modèle.
+        wp.remove(target);
+        FusionService.makeFusion(registry, head, body, false, false);
+        head.setLevel(level); // après la fusion : Fusionmon fait la moyenne des deux niveaux
+        wp.set(targetSlot, head);
         Pokemon result = wp.get(targetSlot);
-        server.getPlayerList().broadcastSystemMessage(Component.translatable("duel.cobblemonfusion.absorbed",
+        winner.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("duel.cobblemonfusion.absorbed",
                 winner.getDisplayName(), oldName, takenName, loser.getDisplayName(),
                 result == null ? oldName : result.getDisplayName(false)).withStyle(ChatFormatting.LIGHT_PURPLE), false);
         winner.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1f, 1f);
         loser.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.MASTER, 0.6f, 1.4f);
+    }
+
+    /** Ce que la victime apporte : sa tête, ou son corps si sa tête est de la même espèce que celle du gagnant. */
+    private static Pokemon bodyFor(Pokemon head, Pokemon taken, net.minecraft.core.RegistryAccess registry) {
+        if (!FusionData.isFusion(taken)) return taken;
+        Pokemon first = FusionData.readHead(taken, registry);
+        return first.getSpecies() == head.getSpecies() ? FusionData.readBody(taken, registry) : first;
     }
 }
