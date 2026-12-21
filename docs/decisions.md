@@ -1,0 +1,16 @@
+# Décisions de Yann (source de vérité)
+
+2026-12-21, fil « Choisir le prochain mod Skyblock Cobblemon » :
+- Concept retenu : « chaque bloc cassé = une fusion », course entre joueurs puis combat final (avant le Lucky Skyblock). Référence FR à dépasser : Minoc, « Casser un Bloc = un Pokémon » (oct. 2026). Références US : BeckBroPlays « 2v2 Fusion Pokemon Race », AlsoSirud « Fusion vs Mega Lucky Block Race ».
+- **Pas de modélisation 3D** : on s'appuie sur un mod de fusion existant → Fusionmon (n'importe quelle paire, modèle généré).
+- Mode **1 contre 1 ou 2 contre 2**, choisi en début de partie.
+- **Chaque type de bloc donne toujours la même fusion pendant une partie**, et les blocs donnent **aussi des objets et leurs blocs** (drop normal gardé).
+- Rebondissements gardés : **mini-duel à mi-partie** (le gagnant absorbe un Pokémon de l'autre) et **blocs rares « boss fusion géant »** (battu = bon objet ; capturé = cheaté mais très difficile). Pas de sabotages.
+- Durée **configurable, 1 h par défaut, jusqu'à 2 h**.
+- Arène finale : **le stade du mod gambling** (`arena.nbt`, non redistribuable, reste sur le PC).
+
+Choix par défaut de Claude (réversibles, à valider en jeu) :
+- Une fusion sort dans 25 % des casses, un objet bonus dans 35 % ; niveaux 3 à 12 ; 3 % de légendaires dans les tirages ; shiny 1 sur 256.
+- Starter fusionné avec une espèce au hasard.
+- Mini-duel à 50 % de la partie, au niveau 30 (temporaire, via le format de combat), chrono en pause pendant le duel. Un joueur qui n'a qu'un Pokémon ne le perd pas.
+- Boss : 1 bloc sur 400, niveau 70, taille ×3, capture 20 fois plus dure, IV parfaits une fois capturé.

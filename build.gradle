@@ -1,0 +1,156 @@
+plugins {
+    id 'fabric-loom' version '1.11.8'
+    // Nécessaire pour que Loom remappe les métadonnées Kotlin de Cobblemon (sinon crash au lancement en dev)
+    id 'org.jetbrains.kotlin.jvm' version '2.4.20'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    exclusiveContent {
+        forRepository { maven { name = 'CurseMaven'; url = 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
+}
+
+sourceSets {
+    // Tests en jeu automatiques (Fabric GameTest) : serveur sans écran, lancé par la CI à chaque push.
+    // Copie minimale de l'API de Fusionmon pour compiler hors ligne (-PfusionStub) : vérification locale seulement,
+    // un jar compilé ainsi n'est pas utilisable (la CI compile toujours contre le vrai Fusionmon).
+    if (project.hasProperty('fusionStub')) {
+        main.java.srcDir 'src/fusionstub/java'
+    }
+    gametest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+loom {
+    splitEnvironmentSourceSets()
+
+    mods {
+        "cobblemonfusion" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+        "cobblemonfusion-gametest" {
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    runs {
+        gametest {
+            server()
+            name "Game Test"
+            vmArg "-Dfabric-api.gametest"
+            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get().asFile}/gametest/junit.xml"
+            runDir "build/gametest"
+            source sourceSets.gametest
+        }
+    }
+}
+
+configurations {
+    devServerExtra
+}
+
+configurations {
+    fusionmonRaw { transitive = false }
+}
+dependencies {
+    fusionmonRaw "curse.maven:fusionmon-${project.fusionmon_project}:${project.fusionmon_file}"
+}
+
+// Copie de Fusionmon sans l'attribut Fabric-Loom-Version du manifeste (refait seulement si la version change).
+def fusionmonJar() {
+    def out = file("build/fusionmon/fusionmon-${project.fusionmon_file}.jar")
+    if (out.exists()) return out
+    def raw = configurations.fusionmonRaw.singleFile
+    out.parentFile.mkdirs()
+    def tmp = new File(out.path + '.tmp')
+    new java.util.zip.ZipFile(raw).withCloseable { zip ->
+        new java.util.zip.ZipOutputStream(new FileOutputStream(tmp)).withCloseable { zos ->
+            zip.entries().each { e ->
+                zos.putNextEntry(new java.util.zip.ZipEntry(e.name))
+                if (e.name == 'META-INF/MANIFEST.MF') {
+                    def mf = new java.util.jar.Manifest(zip.getInputStream(e))
+                    mf.mainAttributes.remove(new java.util.jar.Attributes.Name('Fabric-Loom-Version'))
+                    mf.write(zos)
+                } else if (!e.isDirectory()) {
+                    zos << zip.getInputStream(e)
+                }
+                zos.closeEntry()
+            }
+        }
+    }
+    tmp.renameTo(out)
+    return out
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    modImplementation "net.fabricmc:fabric-language-kotlin:${project.kotlin_loader_version}"
+    modImplementation "maven.modrinth:cobblemon:${project.cobblemon_version}"
+    // Fusionmon : obligatoire (c'est lui qui fabrique et affiche les fusions).
+    // Son jar est compilé avec Loom 1.18 (qui exige Java 25) : on enlève la mention de version de Loom de son
+    // manifeste (voir fusionmonJar plus bas), sinon notre Loom 1.11 refuse de le charger. Le contenu reste identique.
+    if (!project.hasProperty('fusionStub')) {
+        modImplementation files(fusionmonJar())
+    }
+    // Mega Showdown : facultatif (méga-évolutions des fusions), fourni par le modpack.
+    modCompileOnly "maven.modrinth:cobblemon-mega-showdown:${project.mega_showdown_version}"
+    // Cobblemon 1.8 embarque GraalVM (combats Showdown) dans ses jars imbriqués, que le mode dev ne charge pas :
+    // on les ajoute au lancement en dev seulement (rien de plus dans notre jar).
+    localRuntime "org.graalvm.sdk:graal-sdk:22.3.0"
+    localRuntime "org.graalvm.js:js:22.3.0"
+    localRuntime "org.graalvm.truffle:truffle-api:22.3.0"
+    localRuntime "org.graalvm.regex:regex:22.3.0"
+    localRuntime "com.ibm.icu:icu4j:71.1"
+    // icu4j est une bibliothèque « client » de Minecraft : Loom l'enlève du serveur de dev. GraalVM en a besoin.
+    devServerExtra "com.ibm.icu:icu4j:73.2"
+
+    // Tests unitaires (logique pure, réglages) avec l'environnement Fabric chargé.
+    testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+}
+
+test {
+    useJUnitPlatform()
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+// Serveur de dev : on rajoute icu4j (voir devServerExtra) pour que les combats Cobblemon (GraalVM) démarrent.
+tasks.matching { it.name == "runServer" || it.name == "runGametest" }.configureEach {
+    classpath(configurations.devServerExtra)
+}

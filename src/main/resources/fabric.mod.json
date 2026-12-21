@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "cobblemonfusion",
+  "version": "${version}",
+  "name": "Cobblemon Fusion",
+  "description": "Chaque bloc cassé peut faire sortir une fusion Pokémon (via Fusionmon) ou un objet. Course en 1 contre 1 ou 2 contre 2, mini-duel à mi-partie, boss fusion géants, combat final dans l'arène.",
+  "authors": [
+    "Yann-Ey"
+  ],
+  "contact": {
+    "sources": "https://github.com/Yann-Ey/CobblemonFusion"
+  },
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "io.github.yanney.cobblemonfusion.CobblemonFusion"
+    ],
+    "client": [
+      "io.github.yanney.cobblemonfusion.client.CobblemonFusionClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "cobblemon": ">=1.8.2",
+    "fusionmon": "*"
+  },
+  "recommends": {
+    "mega_showdown": "*"
+  }
+}
