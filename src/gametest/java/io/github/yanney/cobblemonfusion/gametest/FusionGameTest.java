@@ -73,7 +73,7 @@ public class FusionGameTest implements FabricGameTest {
         helper.assertTrue(boss.getPokemon().getScaleModifier() > 1.5f, "le boss doit être géant");
         helper.assertTrue(boss.isPersistenceRequired(), "le boss peut disparaître tout seul");
         boss.discard();
-        player.discard();
+        level.getServer().getPlayerList().remove(player);
         helper.succeed();
     }
 }

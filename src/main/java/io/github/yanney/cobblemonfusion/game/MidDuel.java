@@ -93,15 +93,15 @@ public final class MidDuel {
 
     private static void startBattles(MinecraftServer srv) {
         List<ServerPlayer> players = new ArrayList<>();
-        for (ServerPlayer p : srv.getPlayerList().getPlayers()) if (!p.isSpectator() && hasPokemon(p)) players.add(p);
+        for (ServerPlayer p : srv.getPlayerList().getPlayers()) if (canFight(p)) players.add(p);
         if (Teams.enabled()) {
             List<ServerPlayer> red = Teams.members(srv, Teams.Side.RED);
             List<ServerPlayer> blue = Teams.members(srv, Teams.Side.BLUE);
-            red.removeIf(p -> !hasPokemon(p));
-            blue.removeIf(p -> !hasPokemon(p));
+            red.removeIf(p -> !canFight(p));
+            blue.removeIf(p -> !canFight(p));
             if (red.size() == 2 && blue.size() == 2) {
                 List<ServerPlayer> four = List.of(red.get(0), red.get(1), blue.get(0), blue.get(1));
-                record(BattleBuilder.INSTANCE.pvp2v2(four, null, format(BattleFormat.Companion.getGEN_9_MULTI()), false, true), srv);
+                record(BattleBuilder.INSTANCE.pvp2v2(four, leads(four), format(BattleFormat.Companion.getGEN_9_MULTI()), false, true), srv);
                 return;
             }
             // Équipes incomplètes : un joueur de chaque équipe s'affronte.
@@ -127,7 +127,21 @@ public final class MidDuel {
         }
     }
 
-    private static boolean hasPokemon(ServerPlayer p) {
+    /** Pokémon de tête de chaque joueur : pvp2v2 exige cette liste (null fait planter le serveur). */
+    static List<UUID> leads(List<ServerPlayer> players) {
+        List<UUID> leads = new ArrayList<>();
+        for (ServerPlayer p : players) {
+            UUID lead = null;
+            PlayerPartyStore party = Cobblemon.INSTANCE.getStorage().getParty(p);
+            for (int i = 0; i < 6 && lead == null; i++) if (party.get(i) != null) lead = party.get(i).getUuid();
+            leads.add(lead);
+        }
+        return leads;
+    }
+
+    /** Un spectateur (caméraman) ou un joueur sans Pokémon ne combat pas. */
+    static boolean canFight(ServerPlayer p) {
+        if (p.isSpectator()) return false;
         PlayerPartyStore party = Cobblemon.INSTANCE.getStorage().getParty(p);
         for (int i = 0; i < 6; i++) if (party.get(i) != null) return true;
         return false;
@@ -147,9 +161,11 @@ public final class MidDuel {
         for (BattleActor a : event.getWinners()) collect(a, winners);
         for (BattleActor a : event.getLosers()) collect(a, losers);
         Random random = GameManager.random();
-        for (ServerPlayer loser : losers) {
-            if (winners.isEmpty()) break;
-            ServerPlayer winner = winners.get(random.nextInt(winners.size()));
+        // En 2v2, chaque gagnant absorbe un Pokémon d'un perdant différent.
+        Collections.shuffle(winners, random);
+        for (int i = 0; i < losers.size() && !winners.isEmpty(); i++) {
+            ServerPlayer loser = losers.get(i);
+            ServerPlayer winner = winners.get(i % winners.size());
             try {
                 absorb(winner, loser, random);
             } catch (Exception e) {
