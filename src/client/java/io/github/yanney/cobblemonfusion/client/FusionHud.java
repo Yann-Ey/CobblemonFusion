@@ -18,8 +18,8 @@ import net.minecraft.world.item.Items;
 /**
  * Ce qui s'affiche par-dessus le jeu pendant une partie :
  * <ul>
- *   <li>en haut à gauche, le tableau de partie (temps, fusions et boss de chaque joueur, prochain événement) ;</li>
- *   <li>à droite, la carte « tête + corps = fusion » avec les vrais modèles 3D, quand une fusion sort d'un bloc.</li>
+ *   <li>en bas à droite, le tableau de partie (temps, fusions et boss de chaque joueur, prochain événement) ;</li>
+ *   <li>à droite, au-dessus du tableau, la carte « tête + corps = fusion » avec les vrais modèles 3D, quand une fusion sort d'un bloc.</li>
  * </ul>
  * Style « infobulle Minecraft » (fond sombre, liseré violet) pour rester lisible sans cacher le jeu.
  */
@@ -57,17 +57,26 @@ final class FusionHud {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || mc.player == null) return;
         float partial = delta.getGameTimeDeltaPartialTick(false);
+        boardTop = Integer.MAX_VALUE;
         if (ClientGameState.hudVisible && ClientGameState.hud != null) renderBoard(g, mc, ClientGameState.hud);
         if (card != null) renderCard(g, mc, partial);
     }
 
     // ---------------------------------------------------------------- tableau de partie
 
+    /** Haut du tableau de partie (la carte de fusion se place au-dessus). */
+    private static int boardTop;
+
     private static void renderBoard(GuiGraphics g, Minecraft mc, HudPayload hud) {
         Font font = mc.font;
-        int x = 4, y = 4, w = 118;
+        // En bas à droite, à côté de la barre d'objets : en haut à gauche il y a l'équipe Cobblemon, au centre la
+        // barre de boss du chrono, en haut à droite les notifications Minecraft (recettes, progrès, tutoriel).
+        int w = 118;
         int rows = Math.min(hud.rows().size(), 6);
         int h = 14 + rows * 10 + 14;
+        int x = g.guiWidth() - w - 4;
+        int y = g.guiHeight() - h - 4;
+        boardTop = y;
         tooltipBox(g, x, y, w, h, 0x50A040FF, 0x506020A0);
         g.drawString(font, Component.literal("FUSION").withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), x + 4, y + 4, 0xFFFFFFFF);
         String time = clock(hud.secondsLeft());
@@ -115,7 +124,7 @@ final class FusionHud {
         else slide = 0f;
         int sw = g.guiWidth(), sh = g.guiHeight();
         int x = sw - CARD_W - 4 + Math.round(slide * (CARD_W + 8));
-        int y = Math.max(40, sh / 2 - CARD_H - 10);
+        int y = Math.max(4, Math.min(sh / 2 - CARD_H / 2, boardTop - CARD_H - 6));
 
         int[] border = borderColors(card.rarity(), age);
         tooltipBox(g, x, y, CARD_W, CARD_H, border[0], border[1]);
