@@ -14,3 +14,8 @@
 - **Une fusion ne se refusionne pas** : `FusionService.makeFusion` attend deux Pokémon normaux. Pour fusionner une fusion, repartir de sa tête (`FusionData.readHead`) : voir `MidDuel.absorb`.
 - **Fusions jamais vues = silhouettes** côté Fusionmon (Fusion Album) dans ses écrans de fusion : comportement normal, pas un bug du mod.
 - **Pas de réseau vers CurseMaven depuis la session cloud de Claude** : compiler en local avec `-PfusionStub` ; la vraie compilation et les tests passent par la CI.
+
+## Fusionmon compilé avec un Loom plus récent
+Le jar de Fusionmon 0.2.3-beta déclare `Fabric-Loom-Version: 1.18.4` dans son manifeste. Notre Loom 1.11.8 refuse alors de le
+charger (« Mod was built with a newer version of Loom »), et Loom 1.18 exige Java 25 pour Gradle. `build.gradle` recopie donc
+le jar dans `build/fusionmon/` en retirant seulement cet attribut. Si on change de version de Fusionmon, la copie est refaite.

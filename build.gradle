@@ -66,6 +66,39 @@ configurations {
     devServerExtra
 }
 
+configurations {
+    fusionmonRaw { transitive = false }
+}
+dependencies {
+    fusionmonRaw "curse.maven:fusionmon-${project.fusionmon_project}:${project.fusionmon_file}"
+}
+
+// Copie de Fusionmon sans l'attribut Fabric-Loom-Version du manifeste (refait seulement si la version change).
+def fusionmonJar() {
+    def out = file("build/fusionmon/fusionmon-${project.fusionmon_file}.jar")
+    if (out.exists()) return out
+    def raw = configurations.fusionmonRaw.singleFile
+    out.parentFile.mkdirs()
+    def tmp = new File(out.path + '.tmp')
+    new java.util.zip.ZipFile(raw).withCloseable { zip ->
+        new java.util.zip.ZipOutputStream(new FileOutputStream(tmp)).withCloseable { zos ->
+            zip.entries().each { e ->
+                zos.putNextEntry(new java.util.zip.ZipEntry(e.name))
+                if (e.name == 'META-INF/MANIFEST.MF') {
+                    def mf = new java.util.jar.Manifest(zip.getInputStream(e))
+                    mf.mainAttributes.remove(new java.util.jar.Attributes.Name('Fabric-Loom-Version'))
+                    mf.write(zos)
+                } else if (!e.isDirectory()) {
+                    zos << zip.getInputStream(e)
+                }
+                zos.closeEntry()
+            }
+        }
+    }
+    tmp.renameTo(out)
+    return out
+}
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
@@ -74,8 +107,10 @@ dependencies {
     modImplementation "net.fabricmc:fabric-language-kotlin:${project.kotlin_loader_version}"
     modImplementation "maven.modrinth:cobblemon:${project.cobblemon_version}"
     // Fusionmon : obligatoire (c'est lui qui fabrique et affiche les fusions).
+    // Son jar est compilé avec Loom 1.18 (qui exige Java 25) : on enlève la mention de version de Loom de son
+    // manifeste (voir fusionmonJar plus bas), sinon notre Loom 1.11 refuse de le charger. Le contenu reste identique.
     if (!project.hasProperty('fusionStub')) {
-        modImplementation "curse.maven:fusionmon-${project.fusionmon_project}:${project.fusionmon_file}"
+        modImplementation files(fusionmonJar())
     }
     // Mega Showdown : facultatif (méga-évolutions des fusions), fourni par le modpack.
     modCompileOnly "maven.modrinth:cobblemon-mega-showdown:${project.mega_showdown_version}"
