@@ -51,7 +51,7 @@ public final class BlockTable {
         Random random = new Random(seed * 31L + id.toString().hashCode());
         FusionConfig.BlockSettings cfg = FusionConfig.get().blocks;
         Species head = FusionFactory.randomSpecies(random, cfg.legendaryShare);
-        Species body = FusionFactory.randomSpecies(random, cfg.legendaryShare);
+        Species body = FusionFactory.randomOther(random, cfg.legendaryShare, head);
         List<Item> items = new ArrayList<>();
         for (int i = 0; i < cfg.itemsPerBlock; i++) {
             Item item = randomItem(random);

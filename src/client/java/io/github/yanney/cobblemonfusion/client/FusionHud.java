@@ -24,7 +24,7 @@ import net.minecraft.world.item.Items;
  * Style « infobulle Minecraft » (fond sombre, liseré violet) pour rester lisible sans cacher le jeu.
  */
 final class FusionHud {
-    private static final int CARD_W = 178, CARD_H = 78;
+    private static final int CARD_W = 196, CARD_H = 82;
     private static final int SLIDE_IN = 6, HOLD = 90, HOLD_FAST = 45, SLIDE_OUT = 8;
 
     private static long ticks;
@@ -48,9 +48,9 @@ final class FusionHud {
     private static void showCard(FusionRevealPayload next) {
         card = next;
         cardStart = ticks;
-        headModel = FusionModels.create(next.head(), null, 36, 34, 0.55f);
-        bodyModel = FusionModels.create(next.body(), null, 36, 34, 0.55f);
-        fusionModel = FusionModels.create(next.head(), next.aspects(), 60, 44, 0.8f);
+        headModel = FusionModels.create(next.head(), null, 46, 44, 0.75f);
+        bodyModel = FusionModels.create(next.body(), null, 46, 44, 0.75f);
+        fusionModel = FusionModels.create(next.head(), next.aspects(), 76, 44, 0.85f);
     }
 
     static void render(GuiGraphics g, DeltaTracker delta) {
@@ -145,20 +145,20 @@ final class FusionHud {
 
         // Tête + corps = fusion, en 3D.
         float time = ticks + partial;
-        int my = y + 16;
-        boolean ok = FusionModels.draw(headModel, g, x + 3, my, time, partial);
-        if (!ok) centered(g, font, FusionModels.speciesName(card.head()), x + 21, my + 14, 0xFFDDDDDD);
-        g.drawString(font, "+", x + 40, my + 14, 0xFFFFFFFF);
-        ok = FusionModels.draw(bodyModel, g, x + 46, my, time, partial);
-        if (!ok) centered(g, font, FusionModels.speciesName(card.body()), x + 64, my + 14, 0xFFDDDDDD);
-        g.drawString(font, "=", x + 84, my + 14, 0xFFFFFFFF);
-        if (!FusionModels.draw(fusionModel, g, x + 94, my - 6, time, partial)) {
-            g.drawString(font, "?", x + 120, my + 14, 0xFFC080FF);
+        int my = y + 19;
+        boolean ok = FusionModels.draw(headModel, g, x + 3, my - 6, time, partial);
+        if (!ok) centered(g, font, FusionModels.speciesName(card.head()), x + 26, my + 14, 0xFFDDDDDD);
+        g.drawString(font, "+", x + 50, my + 14, 0xFFFFFFFF);
+        ok = FusionModels.draw(bodyModel, g, x + 57, my - 6, time, partial);
+        if (!ok) centered(g, font, FusionModels.speciesName(card.body()), x + 80, my + 14, 0xFFDDDDDD);
+        g.drawString(font, "=", x + 105, my + 14, 0xFFFFFFFF);
+        if (!FusionModels.draw(fusionModel, g, x + 114, my - 6, time, partial)) {
+            g.drawString(font, "?", x + 149, my + 14, 0xFFC080FF);
         }
 
         // Noms : espèces sous leurs modèles (en petit), fusion en grand en bas.
-        small(g, font, FusionModels.speciesName(card.head()), x + 21, my + 36);
-        small(g, font, FusionModels.speciesName(card.body()), x + 64, my + 36);
+        small(g, font, FusionModels.speciesName(card.head()), x + 26, my + 39);
+        small(g, font, FusionModels.speciesName(card.body()), x + 80, my + 39);
         int nameColor = switch (card.rarity()) {
             case FusionRevealPayload.BOSS -> 0xFFFF5555;
             case FusionRevealPayload.LEGENDARY -> 0xFFD080FF;

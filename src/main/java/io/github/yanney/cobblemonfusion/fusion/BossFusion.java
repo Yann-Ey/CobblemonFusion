@@ -67,7 +67,7 @@ public final class BossFusion {
     public static PokemonEntity spawn(ServerLevel level, BlockPos pos, ServerPlayer player, Random random) {
         FusionConfig.TwistSettings cfg = FusionConfig.get().twists;
         var head = FusionFactory.randomLegendary(random);
-        var body = FusionFactory.randomLegendary(random);
+        var body = FusionFactory.randomOther(random, 1.0, head);
         Pokemon boss = FusionFactory.create(level, head, body, cfg.bossLevel, random.nextInt(FusionConfig.get().blocks.shinyOneIn) == 0);
         boss.getPersistentData().putBoolean(TAG, true);
         boss.setScaleModifier(cfg.bossScale);

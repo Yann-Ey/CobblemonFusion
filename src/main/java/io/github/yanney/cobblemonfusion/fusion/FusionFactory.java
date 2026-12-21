@@ -57,6 +57,13 @@ public final class FusionFactory {
         return false;
     }
 
+    /** Comme {@link #randomSpecies}, mais jamais {@code other} : une espèce fusionnée avec elle-même ne se voit pas. */
+    public static Species randomOther(Random random, double legendaryShare, Species other) {
+        Species pick = randomSpecies(random, legendaryShare);
+        for (int i = 0; i < 20 && pick == other; i++) pick = randomSpecies(random, legendaryShare);
+        return pick;
+    }
+
     /** Une espèce légendaire au hasard (boss), ou n'importe laquelle s'il n'y en a pas. */
     public static Species randomLegendary(Random random) {
         return randomSpecies(random, 1.0);
