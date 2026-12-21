@@ -4,6 +4,7 @@ import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
 import com.cobblemon.mod.common.client.gui.summary.widgets.ModelWidget;
 import com.cobblemon.mod.common.pokemon.RenderablePokemon;
 import com.cobblemon.mod.common.pokemon.Species;
+import io.github.yanney.cobblemonfusion.fusion.FrenchNames;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -54,6 +55,6 @@ final class FusionModels {
 
     static Component speciesName(String id) {
         Species s = species(id);
-        return s == null ? Component.literal(id) : s.getTranslatedName();
+        return Component.literal(s == null ? id : FrenchNames.of(s.getName()));
     }
 }

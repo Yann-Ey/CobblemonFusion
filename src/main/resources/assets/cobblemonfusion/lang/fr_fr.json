@@ -133,5 +133,7 @@
   "dex.cobblemonfusion.block": "Bloc : %s",
   "key.categories.cobblemonfusion": "Cobblemon Fusion",
   "key.cobblemonfusion.dex": "Ouvrir le Fusiodex",
-  "key.cobblemonfusion.hud": "Afficher/cacher le tableau de partie"
+  "key.cobblemonfusion.hud": "Afficher/cacher le tableau de partie",
+  "capture.cobblemonfusion.legendary": "⚡ %s a capturé un légendaire : %s !",
+  "capture.cobblemonfusion.shiny": "★ %s a capturé un shiny : %s !"
 }

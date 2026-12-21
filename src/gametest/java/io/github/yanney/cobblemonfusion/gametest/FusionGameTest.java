@@ -6,6 +6,7 @@ import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import io.github.yanney.cobblemonfusion.fusion.BlockTable;
 import io.github.yanney.cobblemonfusion.fusion.BossFusion;
+import io.github.yanney.cobblemonfusion.fusion.FrenchNames;
 import io.github.yanney.cobblemonfusion.fusion.FusionFactory;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
@@ -33,6 +34,18 @@ public class FusionGameTest implements FabricGameTest {
             helper.assertTrue(entity.getOwnerUUID() == null, "la fusion doit être sauvage");
             entity.discard();
         });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE, batch = "fusion_names")
+    public void fusionNameIsBuiltFromFrenchNames(GameTestHelper helper) {
+        Pokemon fusion = FusionFactory.create(helper.getLevel(), PokemonSpecies.getByName("applin"),
+                PokemonSpecies.getByName("sandslash"), 10, false);
+        String name = fusion.getDisplayName(false).getString();
+        // Verpom + Sablaireau (et non Applin + Sandslash = « Appslash »).
+        helper.assertTrue(name.equals("Verireau"), "nom de fusion inattendu : " + name);
+        helper.assertTrue(FrenchNames.of("Mr. Mime").equals("M. Mime"), "Mr. Mime : " + FrenchNames.of("Mr. Mime"));
+        helper.assertTrue(FrenchNames.of("Inconnu d'un add-on").equals("Inconnu d'un add-on"), "un nom inconnu doit rester");
+        helper.succeed();
     }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "fusion_table")

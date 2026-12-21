@@ -4,6 +4,7 @@ import io.github.yanney.cobblemonfusion.command.FusionCommands;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
 import io.github.yanney.cobblemonfusion.fusion.BlockDrops;
 import io.github.yanney.cobblemonfusion.fusion.BossFusion;
+import io.github.yanney.cobblemonfusion.fusion.CaptureNews;
 import io.github.yanney.cobblemonfusion.fusion.StarterFusion;
 import io.github.yanney.cobblemonfusion.game.ArenaBattles;
 import io.github.yanney.cobblemonfusion.game.ArenaStructure;
@@ -41,6 +42,7 @@ public class CobblemonFusion implements ModInitializer {
         MidDuel.register();
         BossFusion.register();
         StarterFusion.register();
+        CaptureNews.register();
         PlayerBlockBreakEvents.AFTER.register(BlockDrops::onBreak);
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, env) -> FusionCommands.register(dispatcher));
         ServerTickEvents.END_SERVER_TICK.register(server -> {

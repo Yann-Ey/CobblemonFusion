@@ -308,7 +308,7 @@ public class SetupScreen extends Screen {
             g.fill(bx, py + 5, bx + 4, py + 9, OUTLINE);
             g.fill(bx + 1, py + 6, bx + 3, py + 8, leds[i]);
         }
-        g.drawString(font, Component.literal("COBBLEMON GAMBLE"), px + 42, py + 6, 0xFFFFFFFF, true);
+        g.drawString(font, Component.literal("COBBLEMON FUSION"), px + 42, py + 6, 0xFFFFFFFF, true);
         // À droite : joueurs connectés, état de la partie
         Component state;
         int stateColor;
@@ -327,7 +327,7 @@ public class SetupScreen extends Screen {
         g.fill(sx + 1, py + 5, sx + sw - 1, py + 15, RED_D);
         g.drawString(font, state, sx + 4, py + 6, stateColor, false);
         int pwid = font.width(players);
-        if (sx - pwid - 8 > px + 42 + font.width("COBBLEMON GAMBLE")) {
+        if (sx - pwid - 8 > px + 42 + font.width("COBBLEMON FUSION")) {
             g.drawString(font, players, sx - pwid - 6, py + 6, 0xFFFFE0DC, false);
         }
     }

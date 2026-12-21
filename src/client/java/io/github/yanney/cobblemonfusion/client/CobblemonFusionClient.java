@@ -34,7 +34,7 @@ public class CobblemonFusionClient implements ClientModInitializer {
             while (DEX_KEY.consumeClick()) {
                 if (client.screen == null) client.setScreen(new FusiodexScreen());
             }
-            while (HUD_KEY.consumeClick()) ClientGameState.hudVisible = !ClientGameState.hudVisible;
+            while (HUD_KEY.consumeClick()) ClientGameState.toggleHud();
         });
         HudRenderCallback.EVENT.register(FusionHud::render);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientGameState.disconnect());
