@@ -54,7 +54,8 @@ public class CobblemonFusion implements ModInitializer {
             BossFusion.tick(server);
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> GameManager.onJoin(handler.player));
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> GameManager.stop(server, false));
+        ServerLifecycleEvents.SERVER_STARTED.register(GameManager::restore);
+        ServerLifecycleEvents.SERVER_STOPPING.register(GameManager::shutdown);
         LOGGER.info("Cobblemon Fusion chargé");
     }
 }

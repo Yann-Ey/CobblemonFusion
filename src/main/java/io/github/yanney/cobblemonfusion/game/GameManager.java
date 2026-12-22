@@ -3,6 +3,7 @@ package io.github.yanney.cobblemonfusion.game;
 import com.cobblemon.mod.common.Cobblemon;
 import com.cobblemon.mod.common.api.storage.party.PlayerPartyStore;
 import com.cobblemon.mod.common.pokemon.Pokemon;
+import com.google.gson.JsonObject;
 import io.github.yanney.cobblemonfusion.CobblemonFusion;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
 import io.github.yanney.cobblemonfusion.fusion.BlockTable;
@@ -50,6 +51,8 @@ public final class GameManager {
     private static int gameId;
     /** Le collage progressif du stade commence au plus tard 60 s avant la fin. */
     private static final int ARENA_LEAD_SECONDS = 60;
+    /** Un plantage fait perdre au plus 10 s de partie. */
+    private static final int SAVE_EVERY_TICKS = 200;
 
     private GameManager() {}
 
@@ -88,7 +91,7 @@ public final class GameManager {
         ticksLeft = totalTicks;
         GameStats.reset();
         if (Teams.enabled()) Teams.assign(server, random);
-        bar = new ServerBossEvent(barName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
+        bar = newBar();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             bar.addPlayer(p);
             if (cfg.giveKit) giveKit(p, cfg);
@@ -101,6 +104,8 @@ public final class GameManager {
         }
         CobblemonFusion.LOGGER.info("Partie lancée pour {} min (graine {}, {})", minutes, seed, Teams.enabled() ? "2v2" : "1v1");
         warnIfArenaMissing(server);
+        SavedGame.remember(server);
+        save(server);
     }
 
     /** Le stade est activé mais son fichier est introuvable : on prévient l'hôte tout de suite. */
@@ -117,7 +122,57 @@ public final class GameManager {
         }
     }
 
+    /** Fin voulue de la partie : elle ne reviendra pas au prochain lancement du monde. */
     public static void stop(MinecraftServer server, boolean announce) {
+        reset(server, announce);
+        SavedGame.delete(server);
+    }
+
+    /** Le monde se ferme : la partie en cours est gardée pour le prochain lancement. */
+    public static void shutdown(MinecraftServer server) {
+        if (running && !SavedGame.paused()) save(server);
+        reset(server, false);
+    }
+
+    private static void save(MinecraftServer server) {
+        JsonObject state = new JsonObject();
+        state.addProperty("seed", BlockTable.seed());
+        state.addProperty("gameId", gameId);
+        state.addProperty("totalTicks", totalTicks);
+        state.addProperty("ticksLeft", ticksLeft);
+        // Un mini-duel coupé est rejoué.
+        state.addProperty("duelDone", duelDone && !MidDuel.active());
+        state.add("teams", Teams.save());
+        state.add("stats", GameStats.save());
+        SavedGame.write(server, state);
+    }
+
+    /** Au lancement du monde : retrouve la partie coupée, en pause jusqu'au retour des joueurs. */
+    public static void restore(MinecraftServer server) {
+        reset(server, false);
+        JsonObject state = SavedGame.read(server);
+        if (state == null) return;
+        long seed = state.get("seed").getAsLong();
+        gameId = state.get("gameId").getAsInt();
+        totalTicks = state.get("totalTicks").getAsLong();
+        ticksLeft = state.get("ticksLeft").getAsLong();
+        duelDone = state.get("duelDone").getAsBoolean();
+        random = new Random(seed ^ ticksLeft);
+        BlockTable.reset(seed);
+        Teams.load(state.get("teams"));
+        GameStats.load(state.get("stats"));
+        bar = newBar();
+        running = true;
+        CobblemonFusion.LOGGER.info("Partie en cours retrouvée : {} s restantes, en attente des joueurs", secondsLeft());
+    }
+
+    /** Repart sans attendre les absents ; false si aucune partie n'est en pause. */
+    public static boolean resume(MinecraftServer server) {
+        return running && SavedGame.unpause(server);
+    }
+
+    private static void reset(MinecraftServer server, boolean announce) {
+        SavedGame.clear();
         if (bar != null) {
             bar.removeAllPlayers();
             bar = null;
@@ -127,11 +182,16 @@ public final class GameManager {
         MidDuel.reset();
         BossFusion.clear();
         arenaPrepared = false;
+        ArenaStructure.cancelLoading();
         if (running && announce) {
             server.getPlayerList().broadcastSystemMessage(Component.translatable("game.cobblemonfusion.stopped"), false);
             GameStats.announce(server);
         }
         running = false;
+    }
+
+    private static ServerBossEvent newBar() {
+        return new ServerBossEvent(barName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_10);
     }
 
     public static void onJoin(ServerPlayer player) {
@@ -175,6 +235,11 @@ public final class GameManager {
     public static void tick(MinecraftServer server) {
         if (!running) return;
         tickHud(server);
+        if (SavedGame.paused()) {
+            if (SavedGame.everyoneBack(server)) resume(server);
+            return;
+        }
+        if (server.getTickCount() % SAVE_EVERY_TICKS == 0) save(server);
         // Pendant le mini-duel, le chrono est en pause.
         if (MidDuel.active()) {
             if (ticksLeft % 20 == 0) bar.setName(barName());
@@ -200,7 +265,7 @@ public final class GameManager {
             }
             int countdown = countdownSeconds();
             if (!arenaPrepared && s <= Math.max(countdown, ARENA_LEAD_SECONDS)) {
-                arenaPrepared = ArenaStructure.start(server);
+                arenaPrepared = ArenaStructure.startWhenLoaded(server);
             }
             if (s > 0 && s <= countdown) {
                 bar.setColor(BossEvent.BossBarColor.RED);
@@ -250,6 +315,7 @@ public final class GameManager {
         ticksLeft = ticks;
         bar = new ServerBossEvent(barName(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) bar.addPlayer(p);
+        SavedGame.remember(server);
     }
 
     /** Fin du temps : arène, niveau commun, combat final. */
