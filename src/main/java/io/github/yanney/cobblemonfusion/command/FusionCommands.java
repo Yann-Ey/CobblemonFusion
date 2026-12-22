@@ -12,6 +12,7 @@ import io.github.yanney.cobblemonfusion.game.ArenaStructure;
 import io.github.yanney.cobblemonfusion.game.GameManager;
 import io.github.yanney.cobblemonfusion.game.GameSetup;
 import io.github.yanney.cobblemonfusion.game.MidDuel;
+import io.github.yanney.cobblemonfusion.game.Show;
 import io.github.yanney.cobblemonfusion.game.Teams;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
@@ -27,6 +28,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
 
 /**
  * /fusion menu | start [minutes] | stop
@@ -173,6 +176,10 @@ public final class FusionCommands {
                         }))
                         .then(Commands.literal("duel").executes(ctx -> {
                             MidDuel.announce(ctx.getSource().getServer());
+                            return 1;
+                        }))
+                        .then(Commands.literal("pantheon").executes(ctx -> {
+                            Show.hall(ctx.getSource().getServer(), List.of(ctx.getSource().getPlayerOrException()));
                             return 1;
                         }))
                         .then(Commands.literal("seed")

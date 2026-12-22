@@ -5,6 +5,7 @@ import io.github.yanney.cobblemonfusion.CobblemonFusion;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
 import io.github.yanney.cobblemonfusion.game.GameManager;
 import io.github.yanney.cobblemonfusion.game.GameStats;
+import io.github.yanney.cobblemonfusion.game.Show;
 import io.github.yanney.cobblemonfusion.network.FusionRevealPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.ChatFormatting;
@@ -70,27 +71,27 @@ public final class BlockDrops {
             default -> ChatFormatting.LIGHT_PURPLE;
         };
         Component name = fusion.getDisplayName(false).copy().withStyle(color);
-        player.displayClientMessage(Component.translatable(shiny ? "drop.cobblemonfusion.fusion_shiny" : "drop.cobblemonfusion.fusion",
-                name), true);
         GameStats.fusionFound(player);
         boolean first = GameStats.discover(player, blockId);
-        FusionReveal.card(player, blockId, entry.head(), entry.body(), fusion, rarity, first);
-        if (first) announceDiscovery(level, player, blockId, name);
+        if (!FusionReveal.card(player, blockId, entry.head(), entry.body(), fusion, rarity, first)) {
+            player.displayClientMessage(Component.translatable(shiny ? "drop.cobblemonfusion.fusion_shiny" : "drop.cobblemonfusion.fusion",
+                    name), true);
+        }
         if (rarity == FusionRevealPayload.LEGENDARY) {
-            level.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("drop.cobblemonfusion.legendary",
-                    player.getDisplayName(), name).withStyle(ChatFormatting.DARK_PURPLE), false);
+            Show.noticeOthers(player, Component.translatable("notice.cobblemonfusion.found", name).withStyle(ChatFormatting.LIGHT_PURPLE),
+                    Component.translatable("drop.cobblemonfusion.legendary", player.getDisplayName(), name)
+                            .withStyle(ChatFormatting.DARK_PURPLE));
+        } else if (first) {
+            announceDiscovery(level, player, blockId, name);
         }
     }
 
-    /** Première fois qu'un joueur sort la fusion d'un type de bloc : les autres le voient dans le chat. */
+    /** Première fois qu'un joueur sort la fusion d'un type de bloc : les autres en sont prévenus. */
     private static void announceDiscovery(ServerLevel level, ServerPlayer player, String blockId, Component name) {
         Component block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(blockId))
                 .map(b -> (Component) b.getName()).orElse(Component.literal(blockId));
-        Component msg = Component.translatable("drop.cobblemonfusion.discovery", player.getDisplayName(), block, name)
-                .withStyle(ChatFormatting.GRAY);
-        for (ServerPlayer other : level.getServer().getPlayerList().getPlayers()) {
-            if (other != player) other.sendSystemMessage(msg);
-        }
+        Show.noticeOthers(player, Component.translatable("notice.cobblemonfusion.discovery", block, name),
+                Component.translatable("drop.cobblemonfusion.discovery", player.getDisplayName(), block, name).withStyle(ChatFormatting.GRAY));
     }
 
     private static void dropItem(ServerLevel level, BlockPos pos, Item item, Random random) {

@@ -8,6 +8,7 @@ import io.github.yanney.cobblemonfusion.config.FusionConfig;
 import io.github.yanney.cobblemonfusion.fusion.BlockTable;
 import io.github.yanney.cobblemonfusion.fusion.BossFusion;
 import io.github.yanney.cobblemonfusion.network.HudPayload;
+import io.github.yanney.cobblemonfusion.network.NoticePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -27,6 +28,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -93,7 +95,7 @@ public final class GameManager {
             Component sub = Teams.enabled() && Teams.sideOf(p) != null
                     ? Component.translatable("game.cobblemonfusion.start.team", minutes, Teams.sideOf(p).displayName())
                     : Component.translatable("game.cobblemonfusion.start.subtitle", minutes);
-            title(p, Component.translatable("game.cobblemonfusion.start.title").withStyle(ChatFormatting.LIGHT_PURPLE), sub);
+            Show.sign(p, Component.translatable("game.cobblemonfusion.start.title").withStyle(ChatFormatting.LIGHT_PURPLE), sub);
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1f, 1f);
             if (cfg.offerStarter) offerStarter(p);
         }
@@ -136,7 +138,7 @@ public final class GameManager {
         if (running && bar != null) bar.addPlayer(player);
     }
 
-    /** Tableau de partie (petit HUD) : envoyé à tous une fois par seconde. */
+    /** HUD : envoyé à chacun une fois par seconde, avec le boss proche de lui. */
     private static void tickHud(MinecraftServer server) {
         if (server.getTickCount() % 20 != 0) return;
         int nextEvent = HudPayload.EVENT_ARENA;
@@ -149,14 +151,25 @@ public final class GameManager {
             nextEvent = HudPayload.EVENT_DUEL;
             eventIn = Math.max(0, (ticksLeft - totalTicks * (100 - tw.duelAtPercent) / 100) / 20);
         }
-        sendHud(server, new HudPayload(true, gameId, (int) Math.max(0, ticksLeft / 20), nextEvent, (int) eventIn,
-                GameStats.rows(server)));
+        List<HudPayload.Row> rows = GameStats.rows(server);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (!showsHud(p)) continue;
+            // Le mod affiche l'heure lui-même : la barre de boss ne sert qu'à un client sans le mod.
+            bar.removePlayer(p);
+            ServerPlayNetworking.send(p, new HudPayload(true, gameId, (int) Math.max(0, ticksLeft / 20), nextEvent, (int) eventIn,
+                    rows, BossFusion.near(p)));
+        }
     }
 
     private static void sendHud(MinecraftServer server, HudPayload payload) {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (ServerPlayNetworking.canSend(p, HudPayload.TYPE)) ServerPlayNetworking.send(p, payload);
         }
+    }
+
+    /** Une partie est en cours et ce joueur a le mod : son HUD montre déjà l'heure et la vie des boss. */
+    public static boolean showsHud(ServerPlayer p) {
+        return running && ServerPlayNetworking.canSend(p, HudPayload.TYPE);
     }
 
     public static void tick(MinecraftServer server) {
@@ -180,8 +193,8 @@ public final class GameManager {
             long s = ticksLeft / 20;
             if (s == 600 || s == 300 || s == 60) {
                 for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                    title(p, Component.literal(""), Component.translatable("game.cobblemonfusion.warning", s / 60)
-                            .withStyle(ChatFormatting.YELLOW));
+                    Component warning = Component.translatable("game.cobblemonfusion.warning", s / 60);
+                    Show.notice(p, NoticePayload.BALL, null, warning, warning.copy().withStyle(ChatFormatting.YELLOW));
                     p.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 1f, 1f);
                 }
             }
@@ -281,7 +294,7 @@ public final class GameManager {
                 p.setYHeadRot(yaw);
                 p.fallDistance = 0;
             }
-            title(p, Component.translatable("game.cobblemonfusion.arena.title").withStyle(ChatFormatting.RED),
+            Show.sign(p, Component.translatable("game.cobblemonfusion.arena.title").withStyle(ChatFormatting.RED),
                     Component.translatable("game.cobblemonfusion.arena.subtitle", cfg.arenaLevel));
             p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.MASTER, 1f, 1f);
             i++;
@@ -343,7 +356,8 @@ public final class GameManager {
         p.connection.send(new ClientboundSetTitleTextPacket(title));
     }
 
-    public static void title(ServerPlayer p, Component title, Component subtitle) {
+    /** Titre de Minecraft, pour un client sans le mod (sinon voir {@link Show}). */
+    static void title(ServerPlayer p, Component title, Component subtitle) {
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 15));
         p.connection.send(new ClientboundSetSubtitleTextPacket(subtitle));
         p.connection.send(new ClientboundSetTitleTextPacket(title));

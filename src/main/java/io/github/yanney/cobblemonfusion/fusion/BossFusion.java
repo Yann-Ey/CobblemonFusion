@@ -12,7 +12,10 @@ import io.github.yanney.cobblemonfusion.CobblemonFusion;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
 import io.github.yanney.cobblemonfusion.game.GameManager;
 import io.github.yanney.cobblemonfusion.game.GameStats;
+import io.github.yanney.cobblemonfusion.game.Show;
 import io.github.yanney.cobblemonfusion.network.FusionRevealPayload;
+import io.github.yanney.cobblemonfusion.network.HudPayload;
+import io.github.yanney.cobblemonfusion.network.NoticePayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -35,6 +38,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -81,25 +85,41 @@ public final class BossFusion {
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, at.x, at.y + 1, at.z, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.DRAGON_BREATH, at.x, at.y + 1, at.z, 120, 1.5, 2, 1.5, 0.05);
         level.playSound(null, pos, SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 2f, 0.8f);
-        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
-            p.sendSystemMessage(Component.translatable("boss.cobblemonfusion.spawned", player.getDisplayName(), name)
-                    .withStyle(ChatFormatting.RED));
-        }
-        GameManager.title(player, Component.translatable("boss.cobblemonfusion.title").withStyle(ChatFormatting.DARK_RED),
-                name);
+        Show.noticeOthers(player, Component.translatable("notice.cobblemonfusion.boss").withStyle(ChatFormatting.RED),
+                Component.translatable("boss.cobblemonfusion.spawned", player.getDisplayName(), name).withStyle(ChatFormatting.RED));
+        // L'entrée en scène est pour ceux qui ont le boss sous les yeux : ailleurs, elle couperait la partie des autres.
+        List<ServerPlayer> viewers = new ArrayList<>(level.getPlayers(p -> p == player || p.distanceToSqr(at) < BAR_RANGE * BAR_RANGE));
+        Show.boss(viewers, boss, Component.translatable("boss.cobblemonfusion.title").withStyle(ChatFormatting.DARK_RED), name);
         FusionReveal.card(player, "", head, body, boss, FusionRevealPayload.BOSS, false);
         CobblemonFusion.LOGGER.info("Boss fusion {} en {}", boss.getSpecies().getName(), pos.toShortString());
         return entity;
     }
 
-    /** Barres de vie des boss, visibles des joueurs proches. */
+    /** Boss sauvage le plus proche du joueur, pour la barre de son HUD. */
+    public static Optional<HudPayload.Boss> near(ServerPlayer player) {
+        PokemonEntity best = null;
+        for (Boss b : BOSSES.values()) {
+            if (b.level() != player.level() || !(b.level().getEntity(b.entity()) instanceof PokemonEntity e) || !fighting(e)) continue;
+            double d = player.distanceTo(e);
+            if (d <= BAR_RANGE && (best == null || d < player.distanceTo(best))) best = e;
+        }
+        if (best == null) return Optional.empty();
+        Pokemon pk = best.getPokemon();
+        return Optional.of(new HudPayload.Boss(Show.mon(pk), pk.getCurrentHealth() * 1000 / Math.max(1, pk.getMaxHealth())));
+    }
+
+    private static boolean fighting(PokemonEntity e) {
+        return e.isAlive() && e.getOwnerUUID() == null && !e.getPokemon().isFainted();
+    }
+
+    /** Barres de vie des boss, visibles des joueurs proches qui n'ont pas celle du HUD. */
     public static void tick(MinecraftServer server) {
         if (server.getTickCount() % 10 != 0) return;
         Iterator<Boss> it = BOSSES.values().iterator();
         while (it.hasNext()) {
             Boss b = it.next();
             Entity e = b.level().getEntity(b.entity());
-            if (!(e instanceof PokemonEntity pe) || !pe.isAlive() || pe.getOwnerUUID() != null || pe.getPokemon().isFainted()) {
+            if (!(e instanceof PokemonEntity pe) || !fighting(pe)) {
                 b.bar().removeAllPlayers();
                 it.remove();
                 continue;
@@ -107,10 +127,10 @@ public final class BossFusion {
             float max = Math.max(1, pe.getPokemon().getMaxHealth());
             b.bar().setProgress(Math.max(0f, Math.min(1f, pe.getPokemon().getCurrentHealth() / max)));
             for (ServerPlayer p : List.copyOf(b.bar().getPlayers())) {
-                if (p.level() != b.level() || p.distanceTo(pe) > BAR_RANGE) b.bar().removePlayer(p);
+                if (p.level() != b.level() || p.distanceTo(pe) > BAR_RANGE || GameManager.showsHud(p)) b.bar().removePlayer(p);
             }
             for (ServerPlayer p : b.level().players()) {
-                if (p.distanceTo(pe) <= BAR_RANGE) b.bar().addPlayer(p);
+                if (p.distanceTo(pe) <= BAR_RANGE && !GameManager.showsHud(p)) b.bar().addPlayer(p);
             }
         }
     }
@@ -139,8 +159,9 @@ public final class BossFusion {
             if (rl == null) continue;
             BuiltInRegistries.ITEM.getOptional(rl).ifPresent(item -> {
                 ItemStack stack = new ItemStack(item, Math.max(1, pick.getValue()));
-                p.sendSystemMessage(Component.translatable("boss.cobblemonfusion.defeated", stack.getCount(), stack.getHoverName())
-                        .withStyle(ChatFormatting.GOLD));
+                Show.notice(p, NoticePayload.STAR, null,
+                        Component.translatable("notice.cobblemonfusion.reward", stack.getCount(), stack.getHoverName()).withStyle(ChatFormatting.GOLD),
+                        Component.translatable("boss.cobblemonfusion.defeated", stack.getCount(), stack.getHoverName()).withStyle(ChatFormatting.GOLD));
                 if (!p.getInventory().add(stack)) p.drop(stack, false);
             });
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1f, 1f);
@@ -157,8 +178,9 @@ public final class BossFusion {
             for (var stat : Stats.Companion.getPERMANENT()) pk.setIV(stat, 31);
         }
         ServerPlayer p = event.getPlayer();
-        p.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("boss.cobblemonfusion.captured",
-                p.getDisplayName(), pk.getDisplayName(false)).withStyle(ChatFormatting.LIGHT_PURPLE), false);
+        Component name = pk.getDisplayName(false);
+        Show.notice(p, Component.translatable("notice.cobblemonfusion.captured", name).withStyle(ChatFormatting.LIGHT_PURPLE),
+                Component.translatable("boss.cobblemonfusion.captured", p.getDisplayName(), name).withStyle(ChatFormatting.LIGHT_PURPLE));
         GameStats.bossCaptured(p);
     }
 }

@@ -16,6 +16,8 @@ import com.cobblemon.mod.common.battles.SuccessfulBattleStart;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import io.github.yanney.cobblemonfusion.CobblemonFusion;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
+import io.github.yanney.cobblemonfusion.network.NoticePayload;
+import io.github.yanney.cobblemonfusion.network.ScenePayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -41,7 +43,12 @@ public final class MidDuel {
     private static final int ANNOUNCE_TICKS = 100;
 
     private static final Set<UUID> BATTLES = new HashSet<>();
+    /** Combats tirés au sort, pendant leur écran de duel : le premier camp puis le second, d'un ou deux joueurs chacun. */
+    private static final List<List<UUID>> FIGHTS = new ArrayList<>();
+    /** Attente maximale si un joueur est déjà en combat au moment du duel. */
+    private static final int MAX_WAIT_SECONDS = 60;
     private static int startIn = -1;
+    private static int waited;
     private static MinecraftServer server;
 
     private MidDuel() {}
@@ -57,6 +64,8 @@ public final class MidDuel {
 
     public static void reset() {
         BATTLES.clear();
+        FIGHTS.clear();
+        waited = 0;
         startIn = -1;
     }
 
@@ -66,7 +75,7 @@ public final class MidDuel {
         reset();
         startIn = ANNOUNCE_TICKS;
         for (ServerPlayer p : srv.getPlayerList().getPlayers()) {
-            GameManager.title(p, Component.translatable("duel.cobblemonfusion.title").withStyle(ChatFormatting.GOLD),
+            Show.sign(p, Component.translatable("duel.cobblemonfusion.title").withStyle(ChatFormatting.GOLD),
                     Component.translatable("duel.cobblemonfusion.subtitle", FusionConfig.get().twists.duelLevel));
             p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.MASTER, 1f, 1f);
         }
@@ -81,6 +90,20 @@ public final class MidDuel {
         }
         if (startIn < 0) return;
         if (startIn-- > 0) return;
+        // Un joueur est encore en combat contre un sauvage : on lui laisse le temps de finir.
+        if (waited++ < MAX_WAIT_SECONDS && srv.getPlayerList().getPlayers().stream()
+                .anyMatch(p -> BattleRegistry.INSTANCE.getBattleByParticipatingPlayer(p) != null)) {
+            startIn = 20;
+            return;
+        }
+        if (FIGHTS.isEmpty()) {
+            draw(srv);
+            // Le combat attend la fin de l'écran de duel.
+            if (!FIGHTS.isEmpty()) {
+                startIn = ScenePayload.VERSUS_TICKS;
+                return;
+            }
+        }
         startIn = -1;
         startBattles(srv);
         if (BATTLES.isEmpty()) resume(srv);
@@ -91,31 +114,50 @@ public final class MidDuel {
                 FusionConfig.get().twists.duelLevel);
     }
 
-    private static void startBattles(MinecraftServer srv) {
-        List<ServerPlayer> players = new ArrayList<>();
-        for (ServerPlayer p : srv.getPlayerList().getPlayers()) if (canFight(p)) players.add(p);
+    /** Tire les combats au sort et montre l'écran de duel ; un spectateur voit le premier. */
+    private static void draw(MinecraftServer srv) {
         if (Teams.enabled()) {
             List<ServerPlayer> red = Teams.members(srv, Teams.Side.RED);
             List<ServerPlayer> blue = Teams.members(srv, Teams.Side.BLUE);
             red.removeIf(p -> !canFight(p));
             blue.removeIf(p -> !canFight(p));
-            if (red.size() == 2 && blue.size() == 2) {
-                List<ServerPlayer> four = List.of(red.get(0), red.get(1), blue.get(0), blue.get(1));
-                record(BattleBuilder.INSTANCE.pvp2v2(four, leads(four), format(BattleFormat.Companion.getGEN_9_MULTI()), false, true), srv);
-                return;
-            }
-            // Équipes incomplètes : un joueur de chaque équipe s'affronte.
             if (!red.isEmpty() && !blue.isEmpty()) {
-                record(BattleBuilder.INSTANCE.pvp1v1(red.get(0), blue.get(0), null, null,
-                        format(BattleFormat.Companion.getGEN_9_SINGLES()), false, true), srv);
+                // Équipes incomplètes : un joueur de chaque équipe s'affronte.
+                int n = red.size() == 2 && blue.size() == 2 ? 2 : 1;
+                add(srv, red.subList(0, n), blue.subList(0, n));
                 return;
             }
         }
+        List<ServerPlayer> players = new ArrayList<>();
+        for (ServerPlayer p : srv.getPlayerList().getPlayers()) if (canFight(p)) players.add(p);
         Collections.shuffle(players, GameManager.random());
-        for (int i = 0; i + 1 < players.size(); i += 2) {
-            record(BattleBuilder.INSTANCE.pvp1v1(players.get(i), players.get(i + 1), null, null,
-                    format(BattleFormat.Companion.getGEN_9_SINGLES()), false, true), srv);
+        for (int i = 0; i + 1 < players.size(); i += 2) add(srv, List.of(players.get(i)), List.of(players.get(i + 1)));
+    }
+
+    private static void add(MinecraftServer srv, List<ServerPlayer> a, List<ServerPlayer> b) {
+        List<ServerPlayer> viewers = new ArrayList<>(a);
+        viewers.addAll(b);
+        FIGHTS.add(viewers.stream().map(ServerPlayer::getUUID).toList());
+        if (FIGHTS.size() == 1) {
+            for (ServerPlayer p : srv.getPlayerList().getPlayers()) if (p.isSpectator()) viewers.add(p);
         }
+        Show.versus(viewers, a, b);
+    }
+
+    private static void startBattles(MinecraftServer srv) {
+        for (List<UUID> fight : FIGHTS) {
+            List<ServerPlayer> players = new ArrayList<>();
+            for (UUID id : fight) {
+                ServerPlayer p = srv.getPlayerList().getPlayer(id);
+                if (p != null && canFight(p)) players.add(p);
+            }
+            if (players.size() < fight.size()) continue; // parti pendant l'écran de duel
+            record(fight.size() == 4
+                    ? BattleBuilder.INSTANCE.pvp2v2(players, leads(players), format(BattleFormat.Companion.getGEN_9_MULTI()), false, true)
+                    : BattleBuilder.INSTANCE.pvp1v1(players.get(0), players.get(1), null, null,
+                            format(BattleFormat.Companion.getGEN_9_SINGLES()), false, true), srv);
+        }
+        FIGHTS.clear();
     }
 
     private static void record(BattleStartResult result, MinecraftServer srv) {
@@ -149,7 +191,8 @@ public final class MidDuel {
 
     private static void resume(MinecraftServer srv) {
         for (ServerPlayer p : srv.getPlayerList().getPlayers()) {
-            p.sendSystemMessage(Component.translatable("duel.cobblemonfusion.resume").withStyle(ChatFormatting.YELLOW));
+            Show.notice(p, NoticePayload.BALL, null, Component.translatable("notice.cobblemonfusion.resume"),
+                    Component.translatable("duel.cobblemonfusion.resume").withStyle(ChatFormatting.YELLOW));
         }
     }
 
@@ -195,8 +238,8 @@ public final class MidDuel {
         int targetSlot = -1;
         for (int i = 0; i < 6 && targetSlot < 0; i++) if (wp.get(i) != null) targetSlot = i;
         if (slots.size() < 2 || targetSlot < 0) {
-            winner.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("duel.cobblemonfusion.no_absorb",
-                    loser.getDisplayName()).withStyle(ChatFormatting.GRAY), false);
+            Show.notice(loser, Component.translatable("notice.cobblemonfusion.nothing"),
+                    Component.translatable("duel.cobblemonfusion.no_absorb", loser.getDisplayName()).withStyle(ChatFormatting.GRAY));
             return;
         }
         Pokemon target = wp.get(targetSlot);
@@ -224,9 +267,10 @@ public final class MidDuel {
         head.setLevel(level); // après la fusion : Fusionmon fait la moyenne des deux niveaux
         wp.set(targetSlot, head);
         Pokemon result = wp.get(targetSlot);
-        winner.getServer().getPlayerList().broadcastSystemMessage(Component.translatable("duel.cobblemonfusion.absorbed",
-                winner.getDisplayName(), oldName, takenName, loser.getDisplayName(),
-                result == null ? oldName : result.getDisplayName(false)).withStyle(ChatFormatting.LIGHT_PURPLE), false);
+        Component newName = result == null ? oldName : result.getDisplayName(false);
+        Show.notice(winner, Component.translatable("notice.cobblemonfusion.absorbed", takenName, newName).withStyle(ChatFormatting.LIGHT_PURPLE),
+                Component.translatable("duel.cobblemonfusion.absorbed", winner.getDisplayName(), oldName, takenName,
+                        loser.getDisplayName(), newName).withStyle(ChatFormatting.LIGHT_PURPLE));
         winner.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1f, 1f);
         loser.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.MASTER, 0.6f, 1.4f);
     }

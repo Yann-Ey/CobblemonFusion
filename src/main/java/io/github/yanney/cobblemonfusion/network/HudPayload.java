@@ -7,6 +7,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Serveur → client, une fois par seconde pendant une partie : de quoi dessiner le petit tableau de partie.
@@ -17,9 +18,10 @@ import java.util.List;
  * @param nextEvent   {@link #EVENT_NONE}, {@link #EVENT_DUEL}, {@link #EVENT_DUEL_NOW} ou {@link #EVENT_ARENA}
  * @param eventIn     secondes avant le prochain événement
  * @param rows        une ligne par joueur
+ * @param boss        boss fusion proche du joueur
  */
-public record HudPayload(boolean running, int gameId, int secondsLeft, int nextEvent, int eventIn, List<Row> rows)
-        implements CustomPacketPayload {
+public record HudPayload(boolean running, int gameId, int secondsLeft, int nextEvent, int eventIn, List<Row> rows,
+                         Optional<Boss> boss) implements CustomPacketPayload {
     public static final int EVENT_NONE = 0, EVENT_DUEL = 1, EVENT_DUEL_NOW = 2, EVENT_ARENA = 3;
 
     /** Un joueur : nom, équipe (-1 aucune, 0 rouge, 1 bleue), fusions sorties, blocs découverts, boss battus/capturés. */
@@ -33,18 +35,40 @@ public record HudPayload(boolean running, int gameId, int secondsLeft, int nextE
                 Row::new);
     }
 
+    /** Barre de boss : le Pokémon et ses PV restants en millièmes. */
+    public record Boss(ScenePayload.Mon mon, int health) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, Boss> CODEC = StreamCodec.composite(
+                ScenePayload.Mon.CODEC, Boss::mon,
+                ByteBufCodecs.VAR_INT, Boss::health,
+                Boss::new);
+    }
+
     public static final Type<HudPayload> TYPE = new Type<>(CobblemonFusion.id("hud"));
-    public static final StreamCodec<RegistryFriendlyByteBuf, HudPayload> CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, HudPayload::running,
-            ByteBufCodecs.INT, HudPayload::gameId,
-            ByteBufCodecs.VAR_INT, HudPayload::secondsLeft,
-            ByteBufCodecs.VAR_INT, HudPayload::nextEvent,
-            ByteBufCodecs.VAR_INT, HudPayload::eventIn,
-            Row.CODEC.apply(ByteBufCodecs.list()), HudPayload::rows,
-            HudPayload::new);
+    // Plus de 6 champs : StreamCodec.composite ne suffit pas, on écrit l'encodage à la main.
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<Row>> ROWS = Row.CODEC.apply(ByteBufCodecs.list());
+    private static final StreamCodec<RegistryFriendlyByteBuf, Optional<Boss>> BOSS = ByteBufCodecs.optional(Boss.CODEC);
+    public static final StreamCodec<RegistryFriendlyByteBuf, HudPayload> CODEC = StreamCodec.of(
+            (buf, p) -> {
+                buf.writeBoolean(p.running);
+                buf.writeInt(p.gameId);
+                buf.writeVarInt(p.secondsLeft);
+                buf.writeVarInt(p.nextEvent);
+                buf.writeVarInt(p.eventIn);
+                ROWS.encode(buf, p.rows);
+                BOSS.encode(buf, p.boss);
+            },
+            buf -> new HudPayload(buf.readBoolean(), buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    ROWS.decode(buf), BOSS.decode(buf)));
 
     public static HudPayload stopped() {
-        return new HudPayload(false, 0, 0, EVENT_NONE, 0, List.of());
+        return new HudPayload(false, 0, 0, EVENT_NONE, 0, List.of(), Optional.empty());
+    }
+
+    /** « 57:55 » ou « 1:12:00 ». */
+    public static String clock(int seconds) {
+        seconds = Math.max(0, seconds);
+        return seconds >= 3600 ? String.format("%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+                : String.format("%d:%02d", seconds / 60, seconds % 60);
     }
 
     @Override

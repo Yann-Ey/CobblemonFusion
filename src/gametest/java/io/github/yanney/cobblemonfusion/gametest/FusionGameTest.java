@@ -72,6 +72,12 @@ public class FusionGameTest implements FabricGameTest {
         helper.assertTrue(FusionData.isFusion(boss.getPokemon()), "le boss doit être une fusion");
         helper.assertTrue(boss.getPokemon().getScaleModifier() > 1.5f, "le boss doit être géant");
         helper.assertTrue(boss.isPersistenceRequired(), "le boss peut disparaître tout seul");
+        // La barre du HUD : seulement près du boss, avec le modèle de la fusion et tous ses PV.
+        player.teleportTo(level, boss.getX(), boss.getY(), boss.getZ(), 0, 0);
+        var bar = BossFusion.near(player).orElse(null);
+        helper.assertTrue(bar != null && bar.health() == 1000 && bar.mon().dex() == 0, "barre de boss inattendue : " + bar);
+        player.teleportTo(level, boss.getX() + 100, boss.getY(), boss.getZ(), 0, 0);
+        helper.assertTrue(BossFusion.near(player).isEmpty(), "la barre doit disparaître loin du boss");
         boss.discard();
         level.getServer().getPlayerList().remove(player);
         helper.succeed();

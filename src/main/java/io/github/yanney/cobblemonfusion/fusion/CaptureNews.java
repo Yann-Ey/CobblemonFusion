@@ -7,6 +7,7 @@ import com.cobblemon.mod.common.api.events.pokemon.PokemonCapturedEvent;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import io.github.yanney.cobblemonfusion.CobblemonFusion;
 import io.github.yanney.cobblemonfusion.game.GameManager;
+import io.github.yanney.cobblemonfusion.game.Show;
 import io.github.yanney.cobblemonfusion.network.FusionRevealPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -30,10 +31,11 @@ public final class CaptureNews {
             int rarity = rarity(pokemon, player);
             if (rarity == FusionRevealPayload.COMMON) return;
             boolean legendary = rarity == FusionRevealPayload.LEGENDARY;
-            player.getServer().getPlayerList().broadcastSystemMessage(Component.translatable(
-                    legendary ? "capture.cobblemonfusion.legendary" : "capture.cobblemonfusion.shiny",
-                    player.getDisplayName(), pokemon.getDisplayName(false))
-                    .withStyle(legendary ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GOLD), false);
+            ChatFormatting color = legendary ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GOLD;
+            Component name = pokemon.getDisplayName(false);
+            Show.notice(player, Component.translatable("notice.cobblemonfusion.captured", name).withStyle(color),
+                    Component.translatable(legendary ? "capture.cobblemonfusion.legendary" : "capture.cobblemonfusion.shiny",
+                            player.getDisplayName(), name).withStyle(color));
         } catch (Exception e) {
             CobblemonFusion.LOGGER.error("Annonce de capture de {}", player.getName().getString(), e);
         }

@@ -5,6 +5,7 @@ import com.cobblemon.mod.common.client.gui.summary.widgets.ModelWidget;
 import com.cobblemon.mod.common.pokemon.RenderablePokemon;
 import com.cobblemon.mod.common.pokemon.Species;
 import io.github.yanney.cobblemonfusion.fusion.FrenchNames;
+import io.github.yanney.cobblemonfusion.network.ScenePayload.Mon;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -51,6 +52,13 @@ final class FusionModels {
     static Species species(String id) {
         ResourceLocation rl = ResourceLocation.tryParse(id);
         return rl == null ? null : PokemonSpecies.getByIdentifier(rl);
+    }
+
+    /** Une espèce seule, telle que {@link PokeArt} sait la dessiner. */
+    static Mon mon(String id) {
+        Species s = species(id);
+        ResourceLocation rl = s == null ? ResourceLocation.withDefaultNamespace("inconnu") : s.getResourceIdentifier();
+        return new Mon(speciesName(id), rl, s == null ? 0 : s.getNationalPokedexNumber(), List.of(), 0);
     }
 
     static Component speciesName(String id) {

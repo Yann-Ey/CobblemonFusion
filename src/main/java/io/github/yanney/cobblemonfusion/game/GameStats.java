@@ -7,6 +7,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 import io.github.yanney.cobblemonfusion.network.HudPayload;
+import io.github.yanney.cobblemonfusion.network.ScenePayload;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -37,6 +38,11 @@ public final class GameStats {
         Stats s = STATS.computeIfAbsent(p.getUUID(), id -> new Stats());
         s.name = p.getGameProfile().getName();
         return s;
+    }
+
+    static ScenePayload.Side side(ServerPlayer p) {
+        Stats s = of(p);
+        return new ScenePayload.Side(s.name, Show.party(p).size(), s.fusions, s.bossesDefeated + s.bossesCaptured, s.duelsWon);
     }
 
     public static void fusionFound(ServerPlayer p) {

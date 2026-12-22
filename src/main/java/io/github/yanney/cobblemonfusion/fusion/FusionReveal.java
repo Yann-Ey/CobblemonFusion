@@ -54,12 +54,13 @@ public final class FusionReveal {
         }
     }
 
-    /** Envoie la carte au joueur qui a cassé le bloc (s'il a le mod côté client). */
-    public static void card(ServerPlayer player, String blockId, Species head, Species body, Pokemon fusion, int rarity,
+    /** Envoie la carte au joueur qui a cassé le bloc (s'il a le mod côté client). Renvoie true si elle est partie. */
+    public static boolean card(ServerPlayer player, String blockId, Species head, Species body, Pokemon fusion, int rarity,
                             boolean firstTime) {
-        if (!ServerPlayNetworking.canSend(player, FusionRevealPayload.TYPE)) return;
+        if (!ServerPlayNetworking.canSend(player, FusionRevealPayload.TYPE)) return false;
         ServerPlayNetworking.send(player, new FusionRevealPayload(blockId, head.resourceIdentifier.toString(),
                 body.resourceIdentifier.toString(), fusion.getDisplayName(false).getString(),
                 new ArrayList<>(fusion.getAspects()), rarity, firstTime, GameManager.gameId()));
+        return true;
     }
 }
