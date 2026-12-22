@@ -28,6 +28,12 @@ public final class Show {
         send(p, new ScenePayload(ScenePayload.SIGN, title, subtitle, 0, List.of(), List.of()), title, subtitle);
     }
 
+    /** Une seconde du compte à rebours : un grand chiffre, sans rien cacher du jeu. */
+    static void count(ServerPlayer p, int seconds, Component subtitle) {
+        Component number = Component.literal(String.valueOf(seconds)).withStyle(ChatFormatting.RED);
+        send(p, new ScenePayload(ScenePayload.COUNT, number, Component.empty(), 0, List.of(), List.of()), number, subtitle);
+    }
+
     /** Écran de duel entre deux camps d'un ou deux joueurs ; compter {@link ScenePayload#VERSUS_TICKS} avant le combat. */
     static void versus(List<ServerPlayer> viewers, List<ServerPlayer> a, List<ServerPlayer> b) {
         Component title = Component.translatable("game.cobblemonfusion.battle.title").withStyle(ChatFormatting.RED);
