@@ -11,6 +11,7 @@ import com.cobblemon.mod.common.battles.BattleStartResult;
 import com.cobblemon.mod.common.battles.SuccessfulBattleStart;
 import io.github.yanney.cobblemonfusion.CobblemonFusion;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
+import io.github.yanney.cobblemonfusion.network.ScenePayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -40,6 +41,7 @@ public final class ArenaBattles {
     private static UUID challenger;
     private static UUID battleId;
     private static boolean teamBattle;
+    private static boolean shown;    // écran de duel en cours
     private static int startIn = -1; // ticks avant le prochain combat, -1 = rien de prévu
     private static boolean registered;
     private static MinecraftServer server;
@@ -74,6 +76,7 @@ public final class ArenaBattles {
         battleId = null;
         startIn = -1;
         teamBattle = false;
+        shown = false;
     }
 
     public static void tick(MinecraftServer srv) {
@@ -89,7 +92,8 @@ public final class ArenaBattles {
         if (startIn < 0) return;
         if (startIn-- > 0) return;
         startIn = -1;
-        startNext(server);
+        if (shown) fight(server);
+        else startNext(server);
     }
 
     private static void startNext(MinecraftServer server) {
@@ -107,23 +111,44 @@ public final class ArenaBattles {
             b = server.getPlayerList().getPlayer(challenger);
         }
         if (b == null) {
-            champion(server, a);
+            champions(server, List.of(a));
             return;
         }
-        Component vs = Component.translatable("game.cobblemonfusion.battle.vs", a.getDisplayName(), b.getDisplayName())
-                .withStyle(ChatFormatting.GOLD);
+        show(server, List.of(a), List.of(b));
+    }
+
+    /** Écran de duel ; le combat commence quand il est fini. */
+    private static void show(MinecraftServer server, List<ServerPlayer> a, List<ServerPlayer> b) {
+        Show.versus(server.getPlayerList().getPlayers(), a, b);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            GameManager.title(p, Component.translatable("game.cobblemonfusion.battle.title").withStyle(ChatFormatting.RED), vs);
             p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.MASTER, 1f, 1.2f);
         }
-        BattleStartResult result = BattleBuilder.INSTANCE.pvp1v1(a, b, null, null, BattleFormat.Companion.getGEN_9_SINGLES(), false, true);
-        if (result instanceof SuccessfulBattleStart ok) {
-            battleId = ok.getBattle().getBattleId();
-        } else {
-            server.getPlayerList().broadcastSystemMessage(Component.translatable("game.cobblemonfusion.battle.error",
-                    a.getDisplayName(), b.getDisplayName()).withStyle(ChatFormatting.RED), false);
-            reset();
+        shown = true;
+        startIn = ScenePayload.VERSUS_TICKS;
+    }
+
+    /** L'écran de duel est fini : le combat commence, si les joueurs sont toujours là. */
+    private static void fight(MinecraftServer server) {
+        shown = false;
+        if (teamBattle) {
+            fightTeams(server);
+            return;
         }
+        ServerPlayer a = server.getPlayerList().getPlayer(holder), b = server.getPlayerList().getPlayer(challenger);
+        if (a == null || b == null) {
+            if (b != null) waiting.addFirst(challenger);
+            startNext(server);
+            return;
+        }
+        BattleStartResult result = BattleBuilder.INSTANCE.pvp1v1(a, b, null, null, BattleFormat.Companion.getGEN_9_SINGLES(), false, true);
+        if (result instanceof SuccessfulBattleStart ok) battleId = ok.getBattle().getBattleId();
+        else failed(server, a.getDisplayName(), b.getDisplayName());
+    }
+
+    private static void failed(MinecraftServer server, Component a, Component b) {
+        server.getPlayerList().broadcastSystemMessage(Component.translatable("game.cobblemonfusion.battle.error", a, b)
+                .withStyle(ChatFormatting.RED), false);
+        reset();
     }
 
     /** 2 contre 2 : un seul combat, équipe rouge contre équipe bleue. Renvoie false si les équipes sont incomplètes. */
@@ -132,36 +157,37 @@ public final class ArenaBattles {
         List<ServerPlayer> blue = Teams.members(server, Teams.Side.BLUE);
         if (red.size() != 2 || blue.size() != 2) return false;
         teamBattle = true;
-        Component vs = Component.translatable("game.cobblemonfusion.battle.vs",
-                Teams.Side.RED.displayName(), Teams.Side.BLUE.displayName()).withStyle(ChatFormatting.GOLD);
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            GameManager.title(p, Component.translatable("game.cobblemonfusion.battle.title").withStyle(ChatFormatting.RED), vs);
-            p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.MASTER, 1f, 1.2f);
+        show(server, red, blue);
+        return true;
+    }
+
+    private static void fightTeams(MinecraftServer server) {
+        List<ServerPlayer> four = new ArrayList<>(Teams.members(server, Teams.Side.RED));
+        four.addAll(Teams.members(server, Teams.Side.BLUE));
+        // Quelqu'un est parti pendant l'écran de duel : ceux qui restent s'affrontent un contre un.
+        if (four.size() != 4) {
+            teamBattle = false;
+            for (ServerPlayer p : four) if (MidDuel.canFight(p)) waiting.add(p.getUUID());
+            holder = waiting.poll();
+            startIn = DELAY_TICKS;
+            return;
         }
-        List<ServerPlayer> four = List.of(red.get(0), red.get(1), blue.get(0), blue.get(1));
         BattleStartResult result = BattleBuilder.INSTANCE.pvp2v2(four, MidDuel.leads(four), BattleFormat.Companion.getGEN_9_MULTI(), false, true);
-        if (result instanceof SuccessfulBattleStart ok) {
-            battleId = ok.getBattle().getBattleId();
-            return true;
-        }
-        teamBattle = false;
-        return false;
+        if (result instanceof SuccessfulBattleStart ok) battleId = ok.getBattle().getBattleId();
+        else failed(server, Teams.Side.RED.displayName(), Teams.Side.BLUE.displayName());
     }
 
     private static void onVictory(BattleVictoryEvent event) {
         if (battleId == null || !battleId.equals(event.getBattle().getBattleId())) return;
         if (teamBattle) {
-            ServerPlayer any = null;
-            for (BattleActor actor : event.getWinners())
-                for (UUID id : actor.getPlayerUUIDs()) if (any == null && server != null) any = server.getPlayerList().getPlayer(id);
-            Teams.Side side = any == null ? null : Teams.sideOf(any);
-            if (side != null) {
-                for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-                    GameManager.title(p, Component.translatable("game.cobblemonfusion.battle.champion").withStyle(ChatFormatting.GOLD),
-                            Component.translatable("game.cobblemonfusion.battle.team_wins", side.displayName()));
-                    p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1f, 1f);
+            List<ServerPlayer> winners = new ArrayList<>();
+            for (BattleActor actor : event.getWinners()) {
+                for (UUID id : actor.getPlayerUUIDs()) {
+                    ServerPlayer p = server.getPlayerList().getPlayer(id);
+                    if (p != null) winners.add(p);
                 }
             }
+            champions(server, winners);
             reset();
             return;
         }
@@ -175,21 +201,20 @@ public final class ArenaBattles {
         holder = winner;
         ServerPlayer w = server.getPlayerList().getPlayer(winner);
         if (waiting.isEmpty()) {
-            if (w != null) champion(server, w);
+            if (w != null) champions(server, List.of(w));
             else reset();
             return;
         }
         if (w != null) {
-            server.getPlayerList().broadcastSystemMessage(Component.translatable("game.cobblemonfusion.battle.next",
-                    w.getDisplayName()).withStyle(ChatFormatting.YELLOW), false);
+            Show.notice(w, Component.translatable("notice.cobblemonfusion.next"),
+                    Component.translatable("game.cobblemonfusion.battle.next", w.getDisplayName()).withStyle(ChatFormatting.YELLOW));
         }
         startIn = DELAY_TICKS;
     }
 
-    private static void champion(MinecraftServer server, ServerPlayer w) {
+    private static void champions(MinecraftServer server, List<ServerPlayer> winners) {
+        Show.hall(server, winners);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            GameManager.title(p, Component.translatable("game.cobblemonfusion.battle.champion").withStyle(ChatFormatting.GOLD),
-                    w.getDisplayName().copy().withStyle(ChatFormatting.YELLOW));
             p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1f, 1f);
         }
         reset();

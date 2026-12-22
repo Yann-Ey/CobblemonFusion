@@ -9,8 +9,15 @@
 - Durée **configurable, 1 h par défaut, jusqu'à 2 h**.
 - Arène finale : **le stade du mod gambling** (`arena.nbt`, non redistribuable, reste sur le PC).
 
+2026-12-22, fil « Créer une direction artistique commune aux mods » :
+- **Menus** en stand de fête foraine (bois, store, fiches). **En jeu** minimaliste : pas de barre en haut, pas de bois ni de cadre, l'heure et les têtes en bas à droite. La touche H cache tout.
+- Grands moments en plein écran : duel façon jeux Pokémon, entrée d'un boss, Panthéon à la fin. Les autres annonces sont sur l'enseigne en bois, le reste en petites notifications.
+- Images des Pokémon : pixel art de Pokémon Noir et Blanc, **jamais dans Git** (non redistribuable), lues dans le pack de textures privé `pokemon-pixel-art.zip`. Une fusion n'a pas d'image : on montre le modèle 3D de Fusionmon.
+
 Choix par défaut de Claude (réversibles, à valider en jeu) :
 - Une fusion sort dans 25 % des casses, un objet bonus dans 35 % ; niveaux 3 à 12 ; 3 % de légendaires dans les tirages ; shiny 1 sur 256.
 - Starter fusionné avec une espèce au hasard.
 - Mini-duel à 50 % de la partie, au niveau 30 (temporaire, via le format de combat), chrono en pause pendant le duel. Un joueur qui n'a qu'un Pokémon ne le perd pas.
 - Boss : 1 bloc sur 400, niveau 70, taille ×3, capture 20 fois plus dure, IV parfaits une fois capturé.
+- L'entrée d'un boss n'est montrée qu'à ceux qui sont à moins de 48 blocs de lui ; les autres ont une notification.
+- Le mini-duel attend la fin des combats en cours, une minute au plus.

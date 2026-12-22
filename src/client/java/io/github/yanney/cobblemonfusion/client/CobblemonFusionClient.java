@@ -3,7 +3,9 @@ package io.github.yanney.cobblemonfusion.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import io.github.yanney.cobblemonfusion.network.FusionRevealPayload;
 import io.github.yanney.cobblemonfusion.network.HudPayload;
+import io.github.yanney.cobblemonfusion.network.NoticePayload;
 import io.github.yanney.cobblemonfusion.network.OpenSetupPayload;
+import io.github.yanney.cobblemonfusion.network.ScenePayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -27,6 +29,10 @@ public class CobblemonFusionClient implements ClientModInitializer {
                 context.client().execute(() -> ClientGameState.onHud(payload)));
         ClientPlayNetworking.registerGlobalReceiver(FusionRevealPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> ClientGameState.onReveal(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(ScenePayload.TYPE, (payload, context) ->
+                context.client().execute(() -> Scenes.play(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(NoticePayload.TYPE, (payload, context) ->
+                context.client().execute(() -> Notices.add(payload)));
         KeyBindingHelper.registerKeyBinding(DEX_KEY);
         KeyBindingHelper.registerKeyBinding(HUD_KEY);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -37,6 +43,7 @@ public class CobblemonFusionClient implements ClientModInitializer {
             while (HUD_KEY.consumeClick()) ClientGameState.toggleHud();
         });
         HudRenderCallback.EVENT.register(FusionHud::render);
+        HudRenderCallback.EVENT.register(Scenes::render);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ClientGameState.disconnect());
     }
 }

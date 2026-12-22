@@ -2,11 +2,9 @@ package io.github.yanney.cobblemonfusion.client;
 
 import com.cobblemon.mod.common.client.gui.summary.widgets.ModelWidget;
 import io.github.yanney.cobblemonfusion.network.FusionRevealPayload;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
@@ -41,13 +39,15 @@ final class FusiodexScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
+        renderBackground(g, mouseX, mouseY, partialTick);
         time += partialTick;
         int x = left, y = top;
-        McGui.panel(g, x, y, W, H);
-        McGui.pokeHeader(g, x + 4, y + 4, W - 8);
+        FairGui.shadow(g, x, y, W, H);
+        FairGui.board(g, x, y, W, H, false);
+        FairGui.board(g, x, y, W, 18, true);
+        FairGui.sprite(g, FairGui.Sprite.MASCOT, x + 4, y - 14);
         Component title = Component.translatable("dex.cobblemonfusion.header", entries.size());
-        g.drawString(font, title, x + 16, y + 6, 0xFFFFFFFF);
+        FairGui.text(g, font, title.getString(), x + 28, y + 5, FairGui.YELLOW);
 
         // Grille des blocs découverts.
         int gx = x + 8, gy = y + 22;
@@ -56,8 +56,9 @@ final class FusiodexScreen extends Screen {
         for (int i = 0; i < perPage; i++) {
             int index = page * perPage + i;
             int sx = gx + (i % COLS) * CELL, sy = gy + (i / COLS) * CELL;
-            if (index == selected) McGui.selectedSlot(g, sx, sy);
-            else McGui.slot(g, sx, sy);
+            g.fill(sx, sy, sx + CELL, sy + CELL, FairGui.INK);
+            g.fill(sx + 1, sy + 1, sx + CELL - 1, sy + CELL - 1,
+                    index == selected ? FairGui.YELLOW : index < entries.size() ? FairGui.PAPER : FairGui.PAPER_OFF);
             if (index >= entries.size()) continue;
             FusionRevealPayload e = entries.get(index);
             g.renderItem(FusionHud.blockIcon(e.block()), sx + 1, sy + 1);
@@ -68,33 +69,34 @@ final class FusiodexScreen extends Screen {
         int pages = Math.max(1, (entries.size() + perPage - 1) / perPage);
         if (pages > 1) {
             String p = (page + 1) + "/" + pages;
-            g.drawString(font, p, gx + COLS * CELL / 2 - font.width(p) / 2, gy + ROWS * CELL + 2, McGui.TEXT, false);
+            FairGui.centered(g, font, p, gx + COLS * CELL / 2, gy + ROWS * CELL + 4, FairGui.CREAM);
         }
 
         // Fiche de la fusion choisie.
-        int px = x + 124, py = y + 22, pw = W - 132, ph = 102;
-        McGui.inset(g, px, py, pw, ph, 0xFF1A1020);
+        int px = x + 124, py = y + 22, pw = W - 132, ph = 94;
+        FairGui.paper(g, px, py, pw, H - 30, FairGui.PAPER, FairGui.PAPER_DARK);
+        FairGui.pin(g, px + pw / 2 - 2, py - 1, 0xFFD8443A);
         if (selected < 0) {
             List<net.minecraft.util.FormattedCharSequence> lines =
                     font.split(Component.translatable("dex.cobblemonfusion.empty"), pw - 8);
             int ly = py + ph / 2 - lines.size() * 5;
             for (var line : lines) {
-                g.drawString(font, line, px + (pw - font.width(line)) / 2, ly, 0xFFC0A0E0, false);
+                g.drawString(font, line, px + (pw - font.width(line)) / 2, ly, FairGui.PAPER_INK, false);
                 ly += 10;
             }
             return;
         }
         FusionRevealPayload e = entries.get(selected);
         if (modelFor != selected) {
-            model = FusionModels.create(e.head(), e.aspects(), pw - 4, ph - 4, 1.2f);
+            model = FusionModels.create(e.head(), e.aspects(), pw - 4, ph - 4, 1.8f);
             modelFor = selected;
         }
         if (!FusionModels.draw(model, g, px + 2, py + 2, time, partialTick)) {
-            g.drawString(font, "?", px + pw / 2 - 3, py + ph / 2 - 4, 0xFFC080FF);
+            g.drawString(font, "?", px + pw / 2 - 3, py + ph / 2 - 4, FairGui.PAPER_INK, false);
         }
         int ty = py + ph + 4;
         int nameColor = e.rarity() == FusionRevealPayload.SHINY ? 0xFFB07800
-                : e.rarity() == FusionRevealPayload.LEGENDARY ? 0xFF7A20B0 : McGui.TEXT;
+                : e.rarity() == FusionRevealPayload.LEGENDARY ? 0xFF7A20B0 : FairGui.PAPER_VALUE;
         String name = font.plainSubstrByWidth(e.fusionName(), pw);
         g.drawString(font, name, px + (pw - font.width(name)) / 2, ty, nameColor, false);
         line(g, Component.translatable("dex.cobblemonfusion.head", FusionModels.speciesName(e.head())), px, ty + 11, pw);
@@ -102,15 +104,13 @@ final class FusiodexScreen extends Screen {
         line(g, Component.translatable("dex.cobblemonfusion.block", FusionHud.blockIcon(e.block()).getHoverName()), px, ty + 31, pw);
 
         if (hovered != null) {
-            g.renderTooltip(font, List.of(Component.literal(hovered.fusionName()).withStyle(ChatFormatting.LIGHT_PURPLE),
-                    FusionHud.blockIcon(hovered.block()).getHoverName().copy().withStyle(ChatFormatting.GRAY)),
-                    java.util.Optional.empty(), mouseX, mouseY);
+            FairGui.tooltip(g, font, Component.literal(hovered.fusionName()), FusionHud.blockIcon(hovered.block()).getHoverName(), mouseX, mouseY);
         }
     }
 
     private void line(GuiGraphics g, Component text, int x, int y, int w) {
-        String s = font.plainSubstrByWidth(text.getString(), w);
-        g.drawString(font, s, x, y, McGui.TEXT, false);
+        String s = font.plainSubstrByWidth(text.getString(), w - 10);
+        g.drawString(font, s, x + 5, y, FairGui.PAPER_INK, false);
     }
 
     @Override
