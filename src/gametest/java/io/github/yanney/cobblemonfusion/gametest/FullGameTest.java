@@ -14,9 +14,11 @@ import com.cobblemon.mod.common.battles.ai.RandomBattleAI;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import com.mojang.authlib.GameProfile;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
+import io.github.yanney.cobblemonfusion.fusion.BlockTable;
 import io.github.yanney.cobblemonfusion.fusion.CaptureNews;
 import io.github.yanney.cobblemonfusion.fusion.FusionFactory;
 import io.github.yanney.cobblemonfusion.game.GameManager;
+import io.github.yanney.cobblemonfusion.game.GameStats;
 import io.github.yanney.cobblemonfusion.game.MidDuel;
 import io.github.yanney.cobblemonfusion.game.Teams;
 import io.github.yanney.cobblemonfusion.network.FusionRevealPayload;
@@ -53,6 +55,44 @@ public class FullGameTest implements FabricGameTest {
     private static final int MAX_TICKS = 300000;
     private static final List<BattleVictoryEvent> VICTORIES = new ArrayList<>();
     private static boolean listening;
+
+    /** Le monde se ferme en pleine partie : au retour, tout est retrouvé, et le chrono attend les absents. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "reprise", timeoutTicks = 600)
+    public void gameSurvivesRestart(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        ServerPlayer a = join(helper, "Hote", 0), b = join(helper, "Ami", 1);
+        FusionConfig.get().game.teams = true;
+        GameManager.start(server, 60);
+        helper.runAfterDelay(60, () -> {
+            var stone = BlockTable.get(Blocks.STONE);
+            GameStats.discover(a, "minecraft:stone");
+            Teams.Side side = Teams.sideOf(a);
+            int gameId = GameManager.gameId();
+            long left = GameManager.secondsLeft();
+            GameManager.shutdown(server);
+            helper.assertFalse(GameManager.isRunning(), "rien ne tourne une fois le monde fermé");
+            server.getPlayerList().remove(b);
+            GameManager.restore(server);
+            helper.assertTrue(GameManager.isRunning() && GameManager.secondsLeft() == left, "chrono retrouvé : " + GameManager.secondsLeft());
+            helper.assertTrue(BlockTable.get(Blocks.STONE).equals(stone), "la pierre donne toujours la même fusion");
+            helper.assertFalse(GameStats.discover(a, "minecraft:stone"), "découverte retrouvée");
+            helper.assertTrue(side != null && Teams.sideOf(a) == side && GameManager.gameId() == gameId, "équipes et Fusiodex retrouvés");
+            FusionConfig.get().game.teams = false;
+            helper.runAfterDelay(60, () -> {
+                helper.assertTrue(GameManager.secondsLeft() == left, "le chrono doit attendre le joueur absent");
+                helper.assertTrue(GameManager.resume(server), "reprise sans attendre");
+                helper.assertFalse(GameManager.resume(server), "déjà repartie");
+                helper.runAfterDelay(60, () -> {
+                    helper.assertTrue(GameManager.secondsLeft() < left, "le chrono doit repartir");
+                    GameManager.stop(server, false);
+                    GameManager.restore(server);
+                    helper.assertFalse(GameManager.isRunning(), "une partie arrêtée ne revient pas");
+                    server.getPlayerList().remove(a);
+                    helper.succeed();
+                });
+            });
+        });
+    }
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "partie_1v1", timeoutTicks = MAX_TICKS)
     public void fullGameOneVersusOne(GameTestHelper helper) {

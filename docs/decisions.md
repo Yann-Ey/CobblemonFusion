@@ -21,3 +21,6 @@ Choix par défaut de Claude (réversibles, à valider en jeu) :
 - Boss : 1 bloc sur 400, niveau 70, taille ×3, capture 20 fois plus dure, IV parfaits une fois capturé.
 - L'entrée d'un boss n'est montrée qu'à ceux qui sont à moins de 48 blocs de lui ; les autres ont une notification.
 - Le mini-duel attend la fin des combats en cours, une minute au plus.
+- La touche de combat de Cobblemon (R) est libérée toute seule au lancement : les raccourcis d'autres mods (Iris, JEI…) restés par défaut dessus sont retirés.
+- Partie gardée dans `<monde>/cobblemonfusion/partie.json` (toutes les 10 s). Au retour, elle attend en pause que tout le monde soit là ; `/fusion resume` repart sans attendre. `/fusion stop` l'efface.
+- Le stade est lu en arrière-plan avec `ArenaFile`, sans tout garder en objets : `NbtIo.readCompressed` faisait planter le jeu à 2,5 Go de mémoire.

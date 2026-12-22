@@ -1,5 +1,8 @@
 package io.github.yanney.cobblemonfusion.game;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.reflect.TypeToken;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -40,6 +43,15 @@ public final class Teams {
     private static final Map<UUID, Side> CHOSEN = new LinkedHashMap<>();
 
     private Teams() {}
+
+    static JsonElement save() {
+        return new Gson().toJsonTree(CHOSEN);
+    }
+
+    static void load(JsonElement saved) {
+        CHOSEN.clear();
+        CHOSEN.putAll(new Gson().fromJson(saved, new TypeToken<LinkedHashMap<UUID, Side>>() {}));
+    }
 
     public static boolean enabled() {
         return FusionConfig.get().game.teams;
