@@ -50,7 +50,7 @@ public final class GameManager {
     /** Identifiant de la partie en cours, envoyé au client (le Fusiodex se vide quand il change). */
     private static int gameId;
     /** Le collage progressif du stade commence au plus tard 60 s avant la fin. */
-    private static final int ARENA_LEAD_SECONDS = 60;
+    private static final int ARENA_LEAD_SECONDS = 90;
     /** Un plantage fait perdre au plus 10 s de partie. */
     private static final int SAVE_EVERY_TICKS = 200;
 
