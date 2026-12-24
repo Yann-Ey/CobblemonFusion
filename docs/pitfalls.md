@@ -29,3 +29,8 @@ sont composés par Fusionmon avec les noms anglais des espèces : `FusionCalcula
 `BattleBuilder.pvp2v2` exige la liste des Pokémon de tête (`MidDuel.leads`) : lui passer `null` fait planter le serveur.
 Un spectateur ou un joueur sans Pokémon ne doit jamais être tiré au sort (`MidDuel.canFight`). `FullGameTest` joue une partie
 entière avec des joueurs simulés, en 1v1 et en 2v2 : à relancer dès qu'on touche au mini-duel ou au combat final.
+
+## Stade
+- **Chunks gardés chargés** : sans ticket (`ArenaStructure.HOLD`), chaque bloc posé loin des joueurs recharge son chunk et fige le serveur.
+- **Pose chunk par chunk** (`ArenaFile.order`) : couche par couche, la première fait de l'ombre sur tout le terrain et l'image se fige chez les joueurs proches.
+- **Toit** : le stade est au-dessus du point de départ du monde. `ArenaZone` redescend sur le terrain un joueur sans lit qui réapparaît.
