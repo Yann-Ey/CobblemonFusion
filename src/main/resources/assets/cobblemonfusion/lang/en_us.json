@@ -130,5 +130,6 @@
   "notice.cobblemonfusion.reward": "Récompense : %s × %s",
   "notice.cobblemonfusion.captured": "capture %s",
   "notice.cobblemonfusion.found": "trouve %s",
-  "notice.cobblemonfusion.discovery": "%s : %s"
+  "notice.cobblemonfusion.discovery": "%s : %s",
+  "broll.cobblemonfusion.legendary": "Legendary fusion: %s"
 }
