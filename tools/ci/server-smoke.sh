@@ -6,7 +6,7 @@ mkdir -p run
 echo "eula=true" > run/eula.txt
 printf 'online-mode=false\nspawn-protection=0\n' > run/server.properties
 rm -rf run/world run/logs
-./gradlew runServer --args="--nogui" > server-smoke.log 2>&1 &
+./gradlew :runServer --args="--nogui" > server-smoke.log 2>&1 &
 PID=$!
 for i in $(seq 1 120); do
   if grep -q "Done (" server-smoke.log 2>/dev/null; then break; fi

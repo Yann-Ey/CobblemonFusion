@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "boutonabonner",
+  "version": "${version}",
+  "name": "Bouton S'abonner",
+  "description": "Deux Pokémon-boutons, S'abonner et Suivre, à fusionner avec n'importe quel Pokémon grâce à Fusionmon. Clic droit dessus : le bouton s'enfonce.",
+  "icon": "assets/boutonabonner/icon.png",
+  "authors": [
+    "Yann-Ey"
+  ],
+  "contact": {
+    "sources": "https://github.com/Yann-Ey/CobblemonFusion"
+  },
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "io.github.yanney.boutonabonner.BoutonAbonner"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "boutonabonner.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*",
+    "cobblemon": ">=1.8.0",
+    "fusionmon": "*"
+  }
+}

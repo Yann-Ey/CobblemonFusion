@@ -1,0 +1,55 @@
+// Add-on « Bouton S'abonner » : un petit jar à part, qui ne demande que Cobblemon et Fusionmon.
+plugins {
+    id 'fabric-loom'
+    id 'org.jetbrains.kotlin.jvm'
+}
+
+version = project.bouton_version
+group = project.maven_group
+base { archivesName = 'bouton-abonner' }
+
+repositories {
+    mavenCentral()
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+
+// icu4j pour le serveur de dev, comme dans le projet principal (GraalVM en a besoin)
+configurations { devServerExtra }
+
+dependencies {
+    devServerExtra "com.ibm.icu:icu4j:73.2"
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    modImplementation "net.fabricmc:fabric-language-kotlin:${project.kotlin_loader_version}"
+    modImplementation "maven.modrinth:cobblemon:${project.cobblemon_version}"
+    // Copie préparée par le projet principal (voir fusionmonJar dans son build.gradle)
+    modImplementation files(rootProject.file("build/fusionmon/fusionmon-${project.fusionmon_file}.jar"))
+    // Comme dans le projet principal : GraalVM, que le mode dev ne charge pas tout seul
+    localRuntime "org.graalvm.sdk:graal-sdk:22.3.0"
+    localRuntime "org.graalvm.js:js:22.3.0"
+    localRuntime "org.graalvm.truffle:truffle-api:22.3.0"
+    localRuntime "org.graalvm.regex:regex:22.3.0"
+    localRuntime "com.ibm.icu:icu4j:71.1"
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") { expand "version": project.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.matching { it.name == 'runServer' }.configureEach { classpath(configurations.devServerExtra) }

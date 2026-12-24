@@ -6,3 +6,6 @@ pluginManagement {
     }
 }
 rootProject.name = 'cobblemonfusion'
+
+// Add-on « Bouton S'abonner » pour Fusionmon (jar à part)
+include 'bouton-abonner'
