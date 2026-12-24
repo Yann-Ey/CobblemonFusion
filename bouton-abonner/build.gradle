@@ -16,7 +16,11 @@ repositories {
     }
 }
 
+// icu4j pour le serveur de dev, comme dans le projet principal (GraalVM en a besoin)
+configurations { devServerExtra }
+
 dependencies {
+    devServerExtra "com.ibm.icu:icu4j:73.2"
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
@@ -47,3 +51,5 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+
+tasks.matching { it.name == 'runServer' }.configureEach { classpath(configurations.devServerExtra) }
