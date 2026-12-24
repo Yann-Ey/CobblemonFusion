@@ -1,0 +1,41 @@
+{
+  "species": "cobblemon:suismoi",
+  "order": 0,
+  "variations": [
+    {
+      "aspects": [],
+      "poser": "boutonabonner:bouton",
+      "model": "boutonabonner:bouton.geo",
+      "texture": "boutonabonner:textures/pokemon/bouton/suivre.png",
+      "layers": [
+        {
+          "name": "texte",
+          "emissive": true,
+          "texture": "boutonabonner:textures/pokemon/bouton/suivre_texte.png"
+        }
+      ]
+    },
+    {
+      "aspects": [
+        "bouton_enfonce"
+      ],
+      "poser": "boutonabonner:bouton_enfonce",
+      "model": "boutonabonner:bouton_enfonce.geo"
+    },
+    {
+      "aspects": [
+        "bouton_clique"
+      ],
+      "poser": "boutonabonner:bouton_enfonce",
+      "model": "boutonabonner:bouton_enfonce.geo",
+      "texture": "boutonabonner:textures/pokemon/bouton/suivre_ok.png",
+      "layers": [
+        {
+          "name": "texte",
+          "emissive": true,
+          "texture": "boutonabonner:textures/pokemon/bouton/suivre_ok_texte.png"
+        }
+      ]
+    }
+  ]
+}

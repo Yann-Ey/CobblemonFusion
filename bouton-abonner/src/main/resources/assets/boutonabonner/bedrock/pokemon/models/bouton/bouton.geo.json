@@ -1,0 +1,397 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.bouton",
+    "texture_width": 128,
+    "texture_height": 96,
+    "visible_bounds_width": 5,
+    "visible_bounds_height": 4,
+    "visible_bounds_offset": [
+     0,
+     1,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "bouton",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "body",
+     "parent": "bouton",
+     "pivot": [
+      0,
+      0,
+      2
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -23.0,
+        3.0,
+        0
+       ],
+       "size": [
+        1,
+        16,
+        4
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -22.0,
+        1.0,
+        0
+       ],
+       "size": [
+        2,
+        20,
+        4
+       ],
+       "uv": [
+        10,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -20.0,
+        0.0,
+        0
+       ],
+       "size": [
+        40,
+        22,
+        4
+       ],
+       "uv": [
+        22,
+        0
+       ]
+      },
+      {
+       "origin": [
+        20.0,
+        1.0,
+        0
+       ],
+       "size": [
+        2,
+        20,
+        4
+       ],
+       "uv": [
+        110,
+        0
+       ]
+      },
+      {
+       "origin": [
+        22.0,
+        3.0,
+        0
+       ],
+       "size": [
+        1,
+        16,
+        4
+       ],
+       "uv": [
+        0,
+        26
+       ]
+      }
+     ]
+    },
+    {
+     "name": "poussoir",
+     "parent": "body",
+     "pivot": [
+      0,
+      11,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -20.0,
+        6.0,
+        -6
+       ],
+       "size": [
+        1,
+        10,
+        6
+       ],
+       "uv": [
+        10,
+        26
+       ]
+      },
+      {
+       "origin": [
+        -19.0,
+        4.0,
+        -6
+       ],
+       "size": [
+        2,
+        14,
+        6
+       ],
+       "uv": [
+        24,
+        26
+       ]
+      },
+      {
+       "origin": [
+        -17.0,
+        3.0,
+        -6
+       ],
+       "size": [
+        34,
+        16,
+        6
+       ],
+       "uv": [
+        40,
+        26
+       ]
+      },
+      {
+       "origin": [
+        17.0,
+        4.0,
+        -6
+       ],
+       "size": [
+        2,
+        14,
+        6
+       ],
+       "uv": [
+        0,
+        48
+       ]
+      },
+      {
+       "origin": [
+        19.0,
+        6.0,
+        -6
+       ],
+       "size": [
+        1,
+        10,
+        6
+       ],
+       "uv": [
+        16,
+        48
+       ]
+      },
+      {
+       "origin": [
+        -20,
+        3,
+        -6.05
+       ],
+       "size": [
+        40,
+        16,
+        0
+       ],
+       "uv": [
+        30,
+        48
+       ]
+      }
+     ]
+    },
+    {
+     "name": "cloche",
+     "parent": "body",
+     "pivot": [
+      18,
+      22,
+      2
+     ],
+     "cubes": [
+      {
+       "origin": [
+        15,
+        22,
+        -1
+       ],
+       "size": [
+        6,
+        1,
+        6
+       ],
+       "uv": [
+        0,
+        68
+       ]
+      },
+      {
+       "origin": [
+        16,
+        23,
+        0
+       ],
+       "size": [
+        4,
+        4,
+        4
+       ],
+       "uv": [
+        24,
+        68
+       ]
+      },
+      {
+       "origin": [
+        17,
+        27,
+        1
+       ],
+       "size": [
+        2,
+        1,
+        2
+       ],
+       "uv": [
+        40,
+        68
+       ]
+      },
+      {
+       "origin": [
+        17,
+        21,
+        1
+       ],
+       "size": [
+        2,
+        1,
+        2
+       ],
+       "uv": [
+        48,
+        68
+       ]
+      }
+     ],
+     "rotation": [
+      0,
+      0,
+      -10
+     ]
+    },
+    {
+     "name": "locator_head",
+     "parent": "body",
+     "pivot": [
+      0,
+      22,
+      0
+     ],
+     "locators": {
+      "head": [
+       0,
+       22,
+       0
+      ],
+      "physical": [
+       0,
+       22,
+       0
+      ],
+      "special": [
+       0,
+       22,
+       0
+      ]
+     }
+    },
+    {
+     "name": "locator_middle",
+     "parent": "body",
+     "pivot": [
+      0,
+      11,
+      0
+     ],
+     "locators": {
+      "middle": [
+       0,
+       11,
+       0
+      ]
+     }
+    },
+    {
+     "name": "locator_target",
+     "parent": "body",
+     "pivot": [
+      0,
+      11,
+      -8
+     ],
+     "locators": {
+      "target": [
+       0,
+       11,
+       -8
+      ]
+     }
+    },
+    {
+     "name": "locator_root",
+     "parent": "body",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "locators": {
+      "root": [
+       0,
+       0,
+       0
+      ]
+     }
+    },
+    {
+     "name": "locator_top",
+     "parent": "body",
+     "pivot": [
+      0,
+      24,
+      0
+     ],
+     "locators": {
+      "top": [
+       0,
+       24,
+       0
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

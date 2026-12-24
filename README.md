@@ -11,6 +11,16 @@ Requis : Cobblemon 1.8.4, [Fusionmon](https://www.curseforge.com/minecraft/mc-mo
 
 Docs : `docs/conception.md`, `docs/decisions.md`, `docs/tests.md`, `AGENTS.md`.
 
+## Add-on « Bouton S'abonner » (`bouton-abonner/`)
+
+Petit jar à part, qui ne demande que Cobblemon et Fusionmon : deux Pokémon-boutons à fusionner pour l'appel à l'action d'une vidéo.
+
+- `/pokegive abonnetoi lvl=50` (rouge, « S'ABONNER ») ou `/pokegive suismoi lvl=50` (rose, « SUIVRE »), puis fusion avec le Fusion Injector comme n'importe quel Pokémon.
+- Bouton en **corps** : le bouton prend les oreilles, les pattes et la queue du Pokémon. Bouton en **tête** : il remplace la tête, et le corps vire au rouge.
+- Clic droit à main vide : il s'enfonce et passe à « ABONNÉ » / « SUIVI ». Nouveau clic : remis à zéro.
+- Il n'apparaît jamais seul dans la nature ni dans les tirages au hasard (`implemented: false`).
+- Modèle et textures sont fabriqués par `bouton-abonner/tools/bouton.py`.
+
 ## Logo
 
 Pikachu et Ectoplasma soudés par un éclair, photographiés dans le jeu avec le Studio photo de [BrollStudio](https://github.com/Yann-Ey/BrollStudio). Leurs modèles viennent de [Cobblemon](https://modrinth.com/mod/cobblemon), sous licence [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/deed.fr) : pas d'usage commercial du logo.

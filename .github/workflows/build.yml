@@ -39,4 +39,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: cobblemonfusion-jar
-          path: build/libs/*.jar
+          path: |
+            build/libs/*.jar
+            bouton-abonner/build/libs/*.jar
