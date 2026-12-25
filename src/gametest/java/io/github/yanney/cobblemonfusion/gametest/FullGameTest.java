@@ -175,6 +175,7 @@ public class FullGameTest implements FabricGameTest {
                 // Un vrai client confirme ses téléportations : sans ça, les chunks autour du joueur ne tournent pas.
                 p.serverLevel().getChunkSource().move(p);
                 playRandomly(p);
+                if (duelChecked[0] && !MidDuel.active()) fallInBattle(helper, p);
             }
             if (VICTORIES.size() == 1 && !duelChecked[0]) {
                 duelChecked[0] = true;
@@ -243,6 +244,9 @@ public class FullGameTest implements FabricGameTest {
         ShowdownActionRequest request = actor.getRequest();
         if (request == null || request.getWait()) return;
         RandomBattleAI ai = new RandomBattleAI();
+        // Cette IA marque les Pokémon qu'elle envoie, et Cobblemon n'efface ces marques que pour ses PNJ. Sans ça, un Pokémon
+        // rappelé ne peut plus être renvoyé : l'IA passe son tour et le combat se bloque.
+        actor.getPokemonList().forEach(p -> p.setWillBeSwitchedIn(false));
         actor.setActionResponses(request.iterate(actor.getActivePokemon(),
                 (active, moves, force) -> ai.choose(active, battle, actor.getSide(), moves, force)));
     }
@@ -261,5 +265,14 @@ public class FullGameTest implements FabricGameTest {
         player.teleportTo(helper.getLevel(), at.x, at.y, at.z, 0f, 0f);
         player.setInvulnerable(true);
         return player;
+    }
+
+    /** Une chute mortelle en plein combat du stade ne doit pas tuer : le combat serait coupé. */
+    private static void fallInBattle(GameTestHelper helper, ServerPlayer p) {
+        if (BattleRegistry.INSTANCE.getBattleByParticipatingPlayer(p) == null) return;
+        p.setInvulnerable(false);
+        p.hurt(p.damageSources().fall(), 1000);
+        p.setInvulnerable(true);
+        helper.assertTrue(p.isAlive(), "personne ne doit mourir au stade");
     }
 }
