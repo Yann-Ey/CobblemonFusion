@@ -96,6 +96,7 @@ public final class MidDuel {
             startIn = 20;
             return;
         }
+        GameManager.reviveAll(srv);
         if (FIGHTS.isEmpty()) {
             draw(srv);
             // Le combat attend la fin de l'écran de duel.
