@@ -3,7 +3,6 @@
   "package": "io.github.yanney.cobblemonfusion.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "MinecraftServerAccessor",
     "FusionCalculatorMixin",
     "NaturalSpawnerMixin"
   ],
