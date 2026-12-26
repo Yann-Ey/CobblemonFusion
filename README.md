@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.png" width="256" alt="Logo de Cobblemon Fusion">
+</p>
+
 # Cobblemon Fusion
 
 Mod Fabric 1.21.1 pour une vidéo : **chaque bloc cassé peut faire sortir une fusion Pokémon** (ou un objet). Course en 1 contre 1 ou 2 contre 2, mini-duel à mi-partie, boss fusion géants, combat final dans le stade.
