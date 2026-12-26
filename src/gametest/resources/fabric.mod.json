@@ -6,6 +6,7 @@
   "environment": "*",
   "entrypoints": {
     "fabric-gametest": [
+      "io.github.yanney.cobblemonfusion.gametest.PlayerSavesGameTest",
       "io.github.yanney.cobblemonfusion.gametest.FusionGameTest",
       "io.github.yanney.cobblemonfusion.gametest.FullGameTest",
       "io.github.yanney.cobblemonfusion.gametest.StadiumSpawnGameTest"
