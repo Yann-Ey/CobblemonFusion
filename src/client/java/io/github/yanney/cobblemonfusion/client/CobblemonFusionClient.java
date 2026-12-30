@@ -1,6 +1,7 @@
 package io.github.yanney.cobblemonfusion.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import io.github.yanney.cobblemonfusion.network.FilmPayload;
 import io.github.yanney.cobblemonfusion.network.FusionRevealPayload;
 import io.github.yanney.cobblemonfusion.network.HudPayload;
 import io.github.yanney.cobblemonfusion.network.NoticePayload;
@@ -20,6 +21,8 @@ public class CobblemonFusionClient implements ClientModInitializer {
             GLFW.GLFW_KEY_J, "key.categories.cobblemonfusion");
     static final KeyMapping HUD_KEY = new KeyMapping("key.cobblemonfusion.hud", InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_H, "key.categories.cobblemonfusion");
+    static final KeyMapping FILM_KEY = new KeyMapping("key.cobblemonfusion.film", InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_N, "key.categories.cobblemonfusion");
 
     @Override
     public void onInitializeClient() {
@@ -45,12 +48,18 @@ public class CobblemonFusionClient implements ClientModInitializer {
                 }));
         KeyBindingHelper.registerKeyBinding(DEX_KEY);
         KeyBindingHelper.registerKeyBinding(HUD_KEY);
+        KeyBindingHelper.registerKeyBinding(FILM_KEY);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             FusionHud.tick();
             while (DEX_KEY.consumeClick()) {
                 if (client.screen == null) client.setScreen(new FusiodexScreen());
             }
             while (HUD_KEY.consumeClick()) ClientGameState.toggleHud();
+            while (FILM_KEY.consumeClick()) {
+                if (client.player != null && ClientPlayNetworking.canSend(FilmPayload.TYPE)) {
+                    ClientPlayNetworking.send(new FilmPayload(client.player.isShiftKeyDown()));
+                }
+            }
         });
         HudRenderCallback.EVENT.register(FusionHud::render);
         HudRenderCallback.EVENT.register(Scenes::render);

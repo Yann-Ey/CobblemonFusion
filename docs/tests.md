@@ -20,6 +20,11 @@ Profil : Fabric 1.21.1, Cobblemon 1.8.4, Project Fusion 2.5.0, Mega Showdown (fa
 - C2. 1v1 : combat final automatique. 2v2 (`/fusion equipe <joueur> rouge|bleu`) : combat 2 contre 2.
 - C3. Panthéon du gagnant (`/fusion debug pantheon` pour le voir seul). Bilan de fin affiché dans le chat.
 
+## Série F — Tournage des TikToks
+- F1. `/fusion tiktok 1` pose un Fuser devant le joueur (ou prend le plus proche), enlève l'herbe devant.
+- F2. Touche N : la paire apparaît dans les cuves ; N : l'animation, puis la fusion sort face au joueur ; N : paire suivante. Accroupi + N refait la fusion.
+- F3. La quatrième fusion porte le bouton s'abonner et le clic droit main vide marche.
+
 ## Série D — Robustesse
 - D1. Aucune exception venant de `cobblemonfusion` ou `projectfusion` dans `latest.log`.
 - D2. Hors partie, casser des blocs ne fait rien de spécial.
