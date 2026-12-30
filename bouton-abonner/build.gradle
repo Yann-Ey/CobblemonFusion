@@ -1,4 +1,4 @@
-// Add-on « Bouton S'abonner » : un petit jar à part, qui ne demande que Cobblemon et Fusionmon.
+// Add-on « Bouton S'abonner » : un petit jar à part, qui ne demande que Cobblemon et Project Fusion.
 plugins {
     id 'fabric-loom'
     id 'org.jetbrains.kotlin.jvm'
@@ -27,8 +27,8 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
     modImplementation "net.fabricmc:fabric-language-kotlin:${project.kotlin_loader_version}"
     modImplementation "maven.modrinth:cobblemon:${project.cobblemon_version}"
-    // Copie préparée par le projet principal (voir fusionmonJar dans son build.gradle)
-    modImplementation files(rootProject.file("build/fusionmon/fusionmon-${project.fusionmon_file}.jar"))
+    // Copie préparée par le projet principal (voir projectFusionJar dans son build.gradle)
+    modImplementation files(rootProject.file("build/projectfusion/projectfusion-${project.project_fusion_file}.jar"))
     // Comme dans le projet principal : GraalVM, que le mode dev ne charge pas tout seul
     localRuntime "org.graalvm.sdk:graal-sdk:22.3.0"
     localRuntime "org.graalvm.js:js:22.3.0"

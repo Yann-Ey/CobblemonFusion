@@ -1,6 +1,6 @@
 package io.github.yanney.boutonabonner;
 
-import com.arnau.fusionmon.fusion.FusionAspects;
+import com.bigdadguys.projectfusion.FusionData;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import net.fabricmc.api.ModInitializer;
@@ -16,9 +16,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Le clic sur un Pokémon-bouton, seul ou fusionné : il s'enfonce, puis passe au gris (« ABONNÉ » / « SUIVI »).
@@ -59,10 +59,12 @@ public final class BoutonAbonner implements ModInitializer {
     private static boolean isButton(PokemonEntity entity) {
         // Les aspects de l'entité sont connus du serveur et du client, contrairement aux données de fusion
         Set<String> aspects = entity.getEntityData().get(PokemonEntity.Companion.getASPECTS());
-        for (String species : SPECIES) {
-            if (aspects.contains(FusionAspects.BODY_SPECIES_PREFIX + species)) return true;
-        }
-        return SPECIES.contains(entity.getPokemon().getSpecies().getResourceIdentifier().getPath());
+        return isButton(FusionData.head(aspects))
+                || SPECIES.contains(entity.getPokemon().getSpecies().getResourceIdentifier().getPath());
+    }
+
+    private static boolean isButton(FusionData.Head head) {
+        return head != null && SPECIES.contains(head.species().substring(head.species().indexOf(':') + 1));
     }
 
     private static void click(ServerLevel level, PokemonEntity button) {
@@ -87,18 +89,27 @@ public final class BoutonAbonner implements ModInitializer {
         level.playSound(null, button.blockPosition(), sound, SoundSource.NEUTRAL, 1f, pitch);
     }
 
-    /** Montre un état du bouton (null = relevé), que le bouton soit la tête ou le corps de la fusion. */
+    /**
+     * Montre un état du bouton (null = relevé). Project Fusion range l'apparence de la tête dans un aspect codé :
+     * si le bouton est la tête, c'est là que son état doit aller.
+     */
     private static void show(Pokemon pokemon, String state) {
-        Set<String> aspects = new HashSet<>(pokemon.getForcedAspects());
-        for (String s : new String[]{PRESSED, CLICKED}) {
-            aspects.remove(s);
-            aspects.remove(FusionAspects.BODY_ASPECT_PREFIX + s);
-        }
-        if (state != null) {
-            aspects.add(state);
-            aspects.add(FusionAspects.BODY_ASPECT_PREFIX + state);
+        Set<String> aspects = withState(pokemon.getForcedAspects(), state);
+        FusionData.Head head = FusionData.head(aspects);
+        if (isButton(head)) {
+            aspects.remove(FusionData.find(aspects));
+            aspects.add(FusionData.aspect(new FusionData.Head(head.species(), head.form(),
+                    withState(head.aspects(), state), head.look())));
         }
         pokemon.setForcedAspects(aspects);
         pokemon.updateAspects();
+    }
+
+    private static Set<String> withState(Set<String> aspects, String state) {
+        Set<String> result = new TreeSet<>(aspects);
+        result.remove(PRESSED);
+        result.remove(CLICKED);
+        if (state != null) result.add(state);
+        return result;
     }
 }
