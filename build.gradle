@@ -61,13 +61,11 @@ configurations {
     devServerExtra
 }
 
-// Copies locales de deux mods, pour compiler et tester seulement (jamais livrées, dans build/ donc hors Git).
+// Copie locale de Project Fusion, pour compiler et tester seulement (jamais livrée, dans build/ donc hors Git).
 configurations {
-    fusionmonRaw { transitive = false }
     projectFusionRaw { transitive = false }
 }
 dependencies {
-    fusionmonRaw "curse.maven:fusionmon-${project.fusionmon_project}:${project.fusionmon_file}"
     projectFusionRaw "curse.maven:project-fusion-${project.project_fusion_project}:${project.project_fusion_file}"
 }
 
@@ -89,19 +87,6 @@ def patchedJar(Configuration from, File out, Closure<byte[]> edit) {
     return out
 }
 
-// Fusionmon, pour l'add-on « Bouton S'abonner » : fait avec Loom 1.18 (Java 25), notre Loom 1.11 refuse de le charger.
-// On enlève cette mention de version de son manifeste.
-def fusionmonJar() {
-    patchedJar(configurations.fusionmonRaw, file("build/fusionmon/fusionmon-${project.fusionmon_file}.jar")) { String name, byte[] data ->
-        if (name != 'META-INF/MANIFEST.MF') return data
-        def mf = new java.util.jar.Manifest(new ByteArrayInputStream(data))
-        mf.mainAttributes.remove(new java.util.jar.Attributes.Name('Fabric-Loom-Version'))
-        def bytes = new ByteArrayOutputStream()
-        mf.write(bytes)
-        return bytes.toByteArray()
-    }
-}
-
 // Project Fusion : deux de ses mixins citent une méthode sans son type de retour. Le vrai jeu l'accepte, le jeu de
 // développement plante (voir docs/pitfalls.md) : on complète ces deux textes.
 def projectFusionJar() {
@@ -116,8 +101,6 @@ def projectFusionJar() {
         return text.getBytes('ISO-8859-1')
     }
 }
-
-fusionmonJar()
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"

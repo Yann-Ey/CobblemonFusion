@@ -3,7 +3,7 @@
   "id": "boutonabonner",
   "version": "${version}",
   "name": "Bouton S'abonner",
-  "description": "Deux Pokémon-boutons, S'abonner et Suivre, à fusionner avec n'importe quel Pokémon grâce à Fusionmon. Clic droit dessus : le bouton s'enfonce.",
+  "description": "Deux Pokémon-boutons, S'abonner et Suivre, à fusionner avec n'importe quel Pokémon grâce à Project Fusion. Clic droit dessus : le bouton s'enfonce.",
   "icon": "assets/boutonabonner/icon.png",
   "authors": [
     "Yann-Ey"
@@ -30,6 +30,6 @@
     "java": ">=21",
     "fabric-api": "*",
     "cobblemon": ">=1.8.0",
-    "fusionmon": "*"
+    "cobblemon_project_fusion": ">=2.5.0"
   }
 }

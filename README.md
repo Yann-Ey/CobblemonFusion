@@ -17,9 +17,9 @@ Docs : `docs/conception.md`, `docs/decisions.md`, `docs/tests.md`, `AGENTS.md`.
 
 ## Add-on « Bouton S'abonner » (`bouton-abonner/`)
 
-Petit jar à part, qui ne demande que Cobblemon et Fusionmon : deux Pokémon-boutons à fusionner pour l'appel à l'action d'une vidéo.
+Petit jar à part, qui ne demande que Cobblemon et Project Fusion (à partir de la 0.2.0) : deux Pokémon-boutons à fusionner pour l'appel à l'action d'une vidéo.
 
-- `/pokegive abonnetoi lvl=50` (rouge, « S'ABONNER ») ou `/pokegive suismoi lvl=50` (rose, « SUIVRE »), puis fusion avec le Fusion Injector comme n'importe quel Pokémon.
+- `/pokegive abonnetoi lvl=50` (rouge, « S'ABONNER ») ou `/pokegive suismoi lvl=50` (rose, « SUIVRE »), puis fusion dans le Fusionneur (Fuser) comme n'importe quel Pokémon.
 - Bouton en **corps** : le bouton prend les oreilles, les pattes et la queue du Pokémon. Bouton en **tête** : il remplace la tête, et le corps vire au rouge.
 - Clic droit à main vide : il s'enfonce et passe à « ABONNÉ » / « SUIVI ». Nouveau clic : remis à zéro.
 - Il n'apparaît jamais seul dans la nature ni dans les tirages au hasard (`implemented: false`).

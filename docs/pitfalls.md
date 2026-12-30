@@ -17,9 +17,8 @@
 - **Bulle « Tête / Corps »** en haut de l'écran quand on vise une fusion : elle recouvre la barre de boss. Coupée dans les modpacks (`config/cobblemon_project_fusion-client.json`, `parentsPopup: false`).
 - **Apparence** : elle se choisit dans le Fusionneur (Fuser) au moment de fusionner. Une fusion déjà faite s'y affiche mais ne s'y modifie pas : il faut la séparer puis la refaire. Les textes de cet écran sont écrits en anglais dans son code, donc non traduisibles par un fichier de langue.
 
-## Jars recopiés pour le développement (build.gradle, jamais livrés)
+## Jar recopié pour le développement (build.gradle, jamais livré)
 - **Project Fusion** : deux de ses mixins citent une méthode sans son type de retour. Le vrai jeu l'accepte, mais en développement Fabric Loader plante (`"desc" is null` dans `MixinIntermediaryDevRemapper`). `projectFusionJar` complète ces deux textes. Si une nouvelle version plante pareil, compléter la liste.
-- **Fusionmon** (add-on « Bouton S'abonner » seulement) : fait avec Loom 1.18, que notre Loom 1.11 refuse ; `fusionmonJar` retire cette mention du manifeste.
 
 ## Français partout
 `en_us.json` contient volontairement les textes français (choix de Yann) : Minecraft s'en sert pour toutes les langues sans
