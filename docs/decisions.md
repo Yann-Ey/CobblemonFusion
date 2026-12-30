@@ -16,6 +16,7 @@
 
 2026-12-30, fil « Refaire Fusion avec Project Fusion » :
 - Yann demande de remplacer Fusionmon par **Cobblemon Project Fusion** (apparence plus propre et modifiable en jeu). Licence « tous droits réservés », modpacks autorisés si la fusion n'est pas payante.
+- Yann veut filmer dix TikToks de fusions : on doit **voir** les deux Pokémon fusionner, mais sans perdre une minute en commandes et en menus → mode tournage (`/fusion tiktok`, touche N).
 
 Choix par défaut de Claude (réversibles, à valider en jeu) :
 - Une fusion sort dans 25 % des casses, un objet bonus dans 35 % ; niveaux 3 à 12 ; 3 % de légendaires dans les tirages ; shiny 1 sur 256.

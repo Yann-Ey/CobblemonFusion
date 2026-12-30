@@ -2,6 +2,7 @@ package io.github.yanney.cobblemonfusion;
 
 import io.github.yanney.cobblemonfusion.command.FusionCommands;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
+import io.github.yanney.cobblemonfusion.film.FilmMode;
 import io.github.yanney.cobblemonfusion.fusion.BlockDrops;
 import io.github.yanney.cobblemonfusion.fusion.BossFusion;
 import io.github.yanney.cobblemonfusion.fusion.CaptureNews;
@@ -52,11 +53,14 @@ public class CobblemonFusion implements ModInitializer {
             ArenaBattles.tick(server);
             MidDuel.tick(server);
             BossFusion.tick(server);
+            FilmMode.tick(server);
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> GameManager.onJoin(handler.player));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> FilmMode.stop(handler.player));
         ArenaStructure.register();
         ServerLifecycleEvents.SERVER_STARTED.register(GameManager::restore);
         ServerLifecycleEvents.SERVER_STOPPING.register(GameManager::shutdown);
+        ServerLifecycleEvents.SERVER_STOPPING.register(FilmMode::stopAll);
         PlayerSaves.register();
         LOGGER.info("Cobblemon Fusion chargé");
     }

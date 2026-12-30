@@ -3,7 +3,11 @@ package io.github.yanney.cobblemonfusion.command;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
+import io.github.yanney.cobblemonfusion.film.FilmMode;
+import io.github.yanney.cobblemonfusion.film.TikToks;
 import io.github.yanney.cobblemonfusion.fusion.BlockTable;
 import io.github.yanney.cobblemonfusion.fusion.BossFusion;
 import io.github.yanney.cobblemonfusion.fusion.FusionFactory;
@@ -17,6 +21,7 @@ import io.github.yanney.cobblemonfusion.game.Teams;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
@@ -35,6 +40,7 @@ import java.util.List;
  * /fusion menu | start [minutes] | stop
  * /fusion equipe &lt;joueur&gt; rouge|bleu        (mode 2 contre 2)
  * /fusion arena [now|build|save &lt;coin1&gt; &lt;coin2&gt;] | setarena
+ * /fusion tiktok &lt;1-10&gt; [suivre] | paire &lt;tête&gt; &lt;corps&gt; | stop   (tournage : la touche N enchaîne les fusions)
  * /fusion debug table | fusion | boss | duel | seed &lt;graine&gt;   (tests rapides et plan B en tournage)
  */
 public final class FusionCommands {
@@ -138,6 +144,17 @@ public final class FusionCommands {
                             String.format(java.util.Locale.ROOT, "%.0f %.0f %.0f", c.arenaX, c.arenaY, c.arenaZ)), true);
                     return 1;
                 }))
+                .then(Commands.literal("tiktok")
+                        .then(Commands.argument("numero", IntegerArgumentType.integer(1, TikToks.ALL.size()))
+                                .executes(ctx -> film(ctx.getSource(), FilmMode.begin(ctx.getSource().getPlayerOrException(),
+                                        IntegerArgumentType.getInteger(ctx, "numero"), false)))
+                                .then(Commands.literal("suivre").executes(ctx -> film(ctx.getSource(), FilmMode.begin(
+                                        ctx.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(ctx, "numero"), true)))))
+                        .then(Commands.literal("paire").then(pokemon("tete").then(pokemon("corps").executes(ctx ->
+                                film(ctx.getSource(), FilmMode.beginPair(ctx.getSource().getPlayerOrException(),
+                                        StringArgumentType.getString(ctx, "tete"), StringArgumentType.getString(ctx, "corps")))))))
+                        .then(Commands.literal("stop").executes(ctx ->
+                                FilmMode.stop(ctx.getSource().getPlayerOrException()) ? 1 : 0)))
                 .then(Commands.literal("debug")
                         // Ce que donne le bloc visé pendant cette partie.
                         .then(Commands.literal("table").executes(ctx -> {
@@ -194,6 +211,17 @@ public final class FusionCommands {
                                     ctx.getSource().sendSuccess(() -> Component.translatable("debug.cobblemonfusion.seed", seed), true);
                                     return 1;
                                 })))));
+    }
+
+    private static int film(CommandSourceStack src, Component error) {
+        if (error == null) return 1;
+        src.sendFailure(error);
+        return 0;
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, String> pokemon(String name) {
+        return Commands.argument(name, StringArgumentType.word())
+                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(FilmMode.names(), builder));
     }
 
     private static int team(CommandSourceStack src, ServerPlayer player, Teams.Side side) {
