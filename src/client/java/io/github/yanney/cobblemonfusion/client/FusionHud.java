@@ -56,7 +56,7 @@ final class FusionHud {
         if (card == null && !ClientGameState.CARDS.isEmpty()) {
             card = ClientGameState.CARDS.pollFirst();
             cardStart = ticks;
-            fusionModel = FusionModels.create(card.head(), card.aspects(), 56, 56, 1.2f);
+            fusionModel = FusionModels.create(card.body(), card.aspects(), 56, 56, 1.2f);
         }
     }
 

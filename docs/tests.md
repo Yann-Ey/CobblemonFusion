@@ -1,7 +1,7 @@
 # Cahier de tests — Cobblemon Fusion
 
 Règle : un test est **OK** seulement avec une preuve (capture d'écran ou ligne de log). Sinon il est **KO** ou **NON TESTÉ**.
-Profil : Fabric 1.21.1, Cobblemon 1.8.4, Fusionmon 0.2.3-beta, Mega Showdown (facultatif), ce mod. Monde normal neuf.
+Profil : Fabric 1.21.1, Cobblemon 1.8.4, Project Fusion 2.5.0, Mega Showdown (facultatif), ce mod. Monde normal neuf.
 
 ## Série A — Partie
 - A1. `/fusion menu` ouvre le menu ; « Lancer la partie » démarre le chrono (l'heure en bas à droite ; barre violette seulement sans le mod) et propose le starter.
@@ -21,5 +21,5 @@ Profil : Fabric 1.21.1, Cobblemon 1.8.4, Fusionmon 0.2.3-beta, Mega Showdown (fa
 - C3. Panthéon du gagnant (`/fusion debug pantheon` pour le voir seul). Bilan de fin affiché dans le chat.
 
 ## Série D — Robustesse
-- D1. Aucune exception venant de `cobblemonfusion` ou `fusionmon` dans `latest.log`.
+- D1. Aucune exception venant de `cobblemonfusion` ou `projectfusion` dans `latest.log`.
 - D2. Hors partie, casser des blocs ne fait rien de spécial.

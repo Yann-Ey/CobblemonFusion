@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Petits modèles 3D Cobblemon pour l'interface. Une fusion se dessine avec l'espèce de la tête et les aspects
- * envoyés par le serveur : c'est Fusionmon qui transforme ces aspects en modèle fusionné.
+ * Petits modèles 3D Cobblemon pour l'interface. Une fusion se dessine avec l'espèce du corps et les aspects
+ * envoyés par le serveur : c'est Project Fusion qui transforme ces aspects en modèle fusionné.
  */
 final class FusionModels {
     private FusionModels() {}

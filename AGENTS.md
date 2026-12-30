@@ -9,7 +9,7 @@ Source de vérité unique, versionnée dans Git. **Aucune règle technique ni d�
 - **La CI** (GitHub Actions) : arbitre impartial. Compilation, parité des traductions, fichiers interdits, périmètre des branches `gemini/*`.
 
 ## Stack
-Minecraft 1.21.1, Fabric, Java 21, mappings Mojang, Cobblemon 1.8.4, **Fusionmon** 0.2.3-beta (MPL-2.0, dépendance obligatoire : c'est lui qui fabrique et affiche les fusions ; on appelle son API `FusionService.makeFusion`, on ne recode pas les fusions). Versions exactes : `gradle.properties`. Conception : `docs/conception.md`. Tests : `docs/tests.md`.
+Minecraft 1.21.1, Fabric, Java 21, mappings Mojang, Cobblemon 1.8.4, **Project Fusion** 2.5.0 (tous droits réservés, dépendance obligatoire : c'est lui qui fabrique et affiche les fusions ; on passe par `fusion/Fusions`, qui appelle son API publique `FusionApi` ; ne jamais recopier son code ni son jar). Versions exactes : `gradle.properties`. Conception : `docs/conception.md`. Tests : `docs/tests.md`.
 
 ## Règles
 - Textes du jeu : toujours une clé dans `fr_fr.json` **et** `en_us.json` (vérifié par la CI).
@@ -34,8 +34,6 @@ Minecraft 1.21.1, Fabric, Java 21, mappings Mojang, Cobblemon 1.8.4, **Fusionmon
 1. `python3 tools/ci/check.py` : traductions, JSON, fichiers interdits, périmètre Gemini.
 2. `./gradlew test` : tests unitaires JUnit (réglages, logique pure).
 3. `./gradlew runGametest` : tests en jeu sur un vrai serveur sans écran (fusions, tables, boss).
-4. `tools/ci/server-smoke.sh` : un vrai serveur avec le mod et Fusionmon démarre sans erreur.
-
-Compilation locale sans accès à CurseMaven : `./gradlew compileJava -PfusionStub` (copie minimale de l'API de Fusionmon dans `src/fusionstub`, jamais livrée).
+4. `tools/ci/server-smoke.sh` : un vrai serveur avec le mod et Project Fusion démarre sans erreur.
 5. Tests en jeu YAMC (`docs/tests.md`) : seulement ce qu'une machine ne peut pas juger (visuel, ressenti).
 Les étages 1 à 4 tournent dans la CI à chaque push : **une PR ne se fusionne que si tout est vert.**

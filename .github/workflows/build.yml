@@ -34,7 +34,7 @@ jobs:
             build/test-results/
             build/gametest/junit.xml
             server-smoke.log
-      - name: Vrai serveur dédié avec le mod (et Fusionmon) qui démarre sans erreur
+      - name: Vrai serveur dédié avec le mod (et Project Fusion) qui démarre sans erreur
         run: bash tools/ci/server-smoke.sh
       - uses: actions/upload-artifact@v4
         with:

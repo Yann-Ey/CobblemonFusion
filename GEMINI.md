@@ -6,7 +6,7 @@ Tu codes les petites fonctionnalités d'un mod Minecraft. L'infrastructure (stru
 
 ## Le projet
 
-- Mod **Cobblemon Fusion** : **Fabric**, **Minecraft 1.21.1**, **Java 21**, **Cobblemon 1.8.4**, **Fusionmon** (les fusions viennent de lui : n'en recode jamais) (versions exactes dans `gradle.properties` et `build.gradle`).
+- Mod **Cobblemon Fusion** : **Fabric**, **Minecraft 1.21.1**, **Java 21**, **Cobblemon 1.8.4**, **Project Fusion** (les fusions viennent de lui : n'en recode jamais) (versions exactes dans `gradle.properties` et `build.gradle`).
 - La conception du mod est dans `docs/conception.md` : lis-la avant toute tâche.
 - Code commun dans `src/main/java`, code client (écrans, rendu) dans `src/client/java`.
 - Textes affichés au joueur : jamais en dur, toujours une clé dans `src/main/resources/assets/<modid>/lang/` (fichiers `fr_fr.json` **et** `en_us.json`).

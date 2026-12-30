@@ -10,20 +10,21 @@
 - **GameTest** : deux tests qui touchent le même état global doivent avoir des `batch` différents.
 
 ## Propres à Fusion
-- **Fusionmon est obligatoire** (client et serveur). Il annonce Cobblemon 1.7.3 à 1.8.2 ; nous tournons en 1.8.4 : sa compatibilité est vérifiée par le serveur de test de la CI et doit l'être en jeu (modèles des fusions).
-- **Une fusion ne se refusionne pas** : `FusionService.makeFusion` attend deux Pokémon normaux. Pour fusionner une fusion, repartir de sa tête (`FusionData.readHead`) : voir `MidDuel.absorb`.
-- **Fusions jamais vues = silhouettes** côté Fusionmon (Fusion Album) dans ses écrans de fusion : comportement normal, pas un bug du mod.
-- **Pas de réseau vers CurseMaven depuis la session cloud de Claude** : compiler en local avec `-PfusionStub` ; la vraie compilation et les tests passent par la CI.
+- **Project Fusion est obligatoire** (client et serveur), depuis la 0.3.0 ; avant, c'était Fusionmon. Un Pokémon déjà fusionné par Fusionmon n'est pas reconnu : commencer un monde neuf.
+- **Le corps est l'espèce** du Pokémon (forme, niveau, IV, talent) et la tête (« soul ») est dans ses données et ses aspects. Fusionmon faisait l'inverse : pour dessiner une fusion, prendre l'espèce du corps.
+- **Une fusion ne se refusionne pas** : repartir de `Fusions.body` ou `Fusions.head` (voir `MidDuel.absorb` : le gagnant garde son corps et prend la tête de la victime).
+- **Nom de la fusion rangé dans le surnom** : Project Fusion le fait à certains lancements seulement. `FusionLabel` doit donc afficher le surnom, sinon « ??? » apparaît une fois sur trois environ.
+- **Bulle « Tête / Corps »** en haut de l'écran quand on vise une fusion : elle recouvre la barre de boss. Coupée dans les modpacks (`config/cobblemon_project_fusion-client.json`, `parentsPopup: false`).
+- **Apparence** : elle se choisit dans le Fusionneur (Fuser) au moment de fusionner. Une fusion déjà faite s'y affiche mais ne s'y modifie pas : il faut la séparer puis la refaire. Les textes de cet écran sont écrits en anglais dans son code, donc non traduisibles par un fichier de langue.
 
-## Fusionmon compilé avec un Loom plus récent
-Le jar de Fusionmon 0.2.3-beta déclare `Fabric-Loom-Version: 1.18.4` dans son manifeste. Notre Loom 1.11.8 refuse alors de le
-charger (« Mod was built with a newer version of Loom »), et Loom 1.18 exige Java 25 pour Gradle. `build.gradle` recopie donc
-le jar dans `build/fusionmon/` en retirant seulement cet attribut. Si on change de version de Fusionmon, la copie est refaite.
+## Jars recopiés pour le développement (build.gradle, jamais livrés)
+- **Project Fusion** : deux de ses mixins citent une méthode sans son type de retour. Le vrai jeu l'accepte, mais en développement Fabric Loader plante (`"desc" is null` dans `MixinIntermediaryDevRemapper`). `projectFusionJar` complète ces deux textes. Si une nouvelle version plante pareil, compléter la liste.
+- **Fusionmon** (add-on « Bouton S'abonner » seulement) : fait avec Loom 1.18, que notre Loom 1.11 refuse ; `fusionmonJar` retire cette mention du manifeste.
 
 ## Français partout
 `en_us.json` contient volontairement les textes français (choix de Yann) : Minecraft s'en sert pour toutes les langues sans
 traduction, le mod reste donc en français même si le jeu est en anglais. Modifier les deux fichiers à la fois. Les noms de fusion
-sont composés par Fusionmon avec les noms anglais des espèces : `FusionCalculatorMixin` lui donne les noms français.
+sont composés par Project Fusion avec les noms anglais des espèces : `FusionNameMixin` lui donne les noms français.
 
 ## Combats à plusieurs joueurs
 `BattleBuilder.pvp2v2` exige la liste des Pokémon de tête (`MidDuel.leads`) : lui passer `null` fait planter le serveur.

@@ -22,7 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Cobblemon Fusion : chaque bloc cassé peut faire sortir une fusion Pokémon (via Fusionmon) ou un objet,
+ * Cobblemon Fusion : chaque bloc cassé peut faire sortir une fusion Pokémon (via Project Fusion) ou un objet,
  * pendant une partie chronométrée en 1 contre 1 ou 2 contre 2, avec mini-duel à mi-partie, boss fusion géants
  * et combat final dans l'arène.
  */

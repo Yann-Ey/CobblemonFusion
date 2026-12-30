@@ -1,8 +1,8 @@
 package io.github.yanney.cobblemonfusion.game;
 
-import com.arnau.fusionmon.fusion.FusionData;
 import com.cobblemon.mod.common.Cobblemon;
 import com.cobblemon.mod.common.pokemon.Pokemon;
+import io.github.yanney.cobblemonfusion.fusion.Fusions;
 import io.github.yanney.cobblemonfusion.network.NoticePayload;
 import io.github.yanney.cobblemonfusion.network.ScenePayload;
 import io.github.yanney.cobblemonfusion.network.ScenePayload.Mon;
@@ -88,8 +88,8 @@ public final class Show {
     }
 
     public static Mon mon(Pokemon pk) {
-        // Une fusion n'a pas d'image : c'est le modèle 3D de Fusionmon qui la montre.
-        boolean normal = !FusionData.isFusion(pk) && pk.getForm().getName().equals(pk.getSpecies().getStandardForm().getName());
+        // Une fusion n'a pas d'image : c'est le modèle 3D de Project Fusion qui la montre.
+        boolean normal = !Fusions.isFusion(pk) && pk.getForm().getName().equals(pk.getSpecies().getStandardForm().getName());
         return new Mon(pk.getDisplayName(false), pk.getSpecies().getResourceIdentifier(),
                 normal ? pk.getSpecies().getNationalPokedexNumber() : 0, List.copyOf(pk.getAspects()), pk.getLevel());
     }

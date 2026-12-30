@@ -164,7 +164,7 @@ public final class FusionCommands {
                                 return 0;
                             }
                             BlockTable.Entry e = BlockTable.get(state.getBlock());
-                            var fusion = FusionFactory.create(p.serverLevel(), e.head(), e.body(),
+                            var fusion = FusionFactory.create(e.head(), e.body(),
                                     FusionFactory.blockLevel(GameManager.random()), false);
                             FusionFactory.spawn(p.serverLevel(), fusion, inFront(p), p.position());
                             // Même mise en scène qu'en partie (particules + carte), pour la tester sans casser de blocs.

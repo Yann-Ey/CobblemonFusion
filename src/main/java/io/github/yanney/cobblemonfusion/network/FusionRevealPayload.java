@@ -15,8 +15,8 @@ import java.util.List;
  * @param block       bloc cassé (identifiant), sert d'icône
  * @param head        espèce de la tête (identifiant Cobblemon)
  * @param body        espèce du corps
- * @param fusionName  nom affiché de la fusion (calculé par Fusionmon)
- * @param aspects     aspects du Pokémon fusionné : c'est grâce à eux que Fusionmon dessine le modèle fusionné
+ * @param fusionName  nom affiché de la fusion (calculé par Project Fusion)
+ * @param aspects     aspects du Pokémon fusionné : c'est grâce à eux que Project Fusion dessine le modèle fusionné
  * @param rarity      {@link #COMMON}, {@link #SHINY}, {@link #LEGENDARY} ou {@link #BOSS}
  * @param firstTime   premier bloc de ce type qui donne sa fusion à ce joueur pendant la partie
  * @param gameId      identifiant de la partie (le Fusiodex se vide quand il change)
