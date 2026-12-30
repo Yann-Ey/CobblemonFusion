@@ -24,7 +24,7 @@ with zipfile.ZipFile(jars[0]) as jar:
             for mixin in config.get(side, []):
                 cls = f"{package}/{mixin.replace('.', '/')}"
                 source = jar.read(cls + '.class').decode('latin-1') if cls + '.class' in names else ''
-                if 'remap' in source and re.search(r'com[/.](cobblemon|arnau)', source) and cls not in refmap:
+                if 'remap' in source and re.search(r'com[/.](cobblemon|bigdadguys)', source) and cls not in refmap:
                     continue  # vise Cobblemon ou Project Fusion (remap = false) : pas de refmap
                 if cls not in refmap:
                     errors.append(f"{config_name} : {mixin} absent du refmap {refmap_name}")
