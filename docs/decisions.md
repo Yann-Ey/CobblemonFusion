@@ -14,6 +14,9 @@
 - Grands moments en plein écran : duel façon jeux Pokémon, entrée d'un boss, Panthéon à la fin. Les autres annonces sont sur l'enseigne en bois, le reste en petites notifications.
 - Images des Pokémon : pixel art de Pokémon Noir et Blanc, **jamais dans Git** (non redistribuable), lues dans le pack de textures privé `pokemon-pixel-art.zip`. Une fusion n'a pas d'image : on montre le modèle 3D de Fusionmon.
 
+2026-12-30, fil « Refaire Fusion avec Project Fusion » :
+- Yann demande de remplacer Fusionmon par **Cobblemon Project Fusion** (apparence plus propre et modifiable en jeu). Licence « tous droits réservés », modpacks autorisés si la fusion n'est pas payante.
+
 Choix par défaut de Claude (réversibles, à valider en jeu) :
 - Une fusion sort dans 25 % des casses, un objet bonus dans 35 % ; niveaux 3 à 12 ; 3 % de légendaires dans les tirages ; shiny 1 sur 256.
 - Starter fusionné avec une espèce au hasard.

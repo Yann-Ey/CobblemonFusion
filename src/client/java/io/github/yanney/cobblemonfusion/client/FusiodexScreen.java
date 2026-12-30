@@ -88,7 +88,7 @@ final class FusiodexScreen extends Screen {
         }
         FusionRevealPayload e = entries.get(selected);
         if (modelFor != selected) {
-            model = FusionModels.create(e.head(), e.aspects(), pw - 4, ph - 4, 1.8f);
+            model = FusionModels.create(e.body(), e.aspects(), pw - 4, ph - 4, 1.8f);
             modelFor = selected;
         }
         if (!FusionModels.draw(model, g, px + 2, py + 2, time, partialTick)) {

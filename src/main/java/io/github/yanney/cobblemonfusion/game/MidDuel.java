@@ -1,7 +1,5 @@
 package io.github.yanney.cobblemonfusion.game;
 
-import com.arnau.fusionmon.fusion.FusionData;
-import com.arnau.fusionmon.fusion.FusionService;
 import com.cobblemon.mod.common.Cobblemon;
 import com.cobblemon.mod.common.api.Priority;
 import com.cobblemon.mod.common.api.battles.model.actor.BattleActor;
@@ -16,6 +14,7 @@ import com.cobblemon.mod.common.battles.SuccessfulBattleStart;
 import com.cobblemon.mod.common.pokemon.Pokemon;
 import io.github.yanney.cobblemonfusion.CobblemonFusion;
 import io.github.yanney.cobblemonfusion.config.FusionConfig;
+import io.github.yanney.cobblemonfusion.fusion.Fusions;
 import io.github.yanney.cobblemonfusion.network.NoticePayload;
 import io.github.yanney.cobblemonfusion.network.ScenePayload;
 import net.minecraft.ChatFormatting;
@@ -244,19 +243,18 @@ public final class MidDuel {
             return;
         }
         Pokemon target = wp.get(targetSlot);
-        var registry = winner.serverLevel().registryAccess();
-        // Une fusion ne se refusionne pas : on repart de la tête du gagnant et on prend la tête de la victime comme corps.
-        Pokemon head = FusionData.isFusion(target) ? FusionData.readHead(target, registry) : target;
+        // Une fusion ne se refusionne pas : on garde le corps du gagnant et on lui donne la tête de la victime.
+        Pokemon body = Fusions.isFusion(target) ? Fusions.body(target) : target;
         // Une espèce fusionnée avec elle-même ne se voit pas : on cherche un Pokémon (sa tête, sinon son corps) différent.
         Collections.shuffle(slots, random);
         Pokemon taken = lp.get(slots.get(0));
-        Pokemon body = bodyFor(head, taken, registry);
-        for (int i = 1; i < slots.size() && body.getSpecies() == head.getSpecies(); i++) {
+        Pokemon head = headFor(body, taken);
+        for (int i = 1; i < slots.size() && head.getSpecies() == body.getSpecies(); i++) {
             Pokemon other = lp.get(slots.get(i));
-            Pokemon otherBody = bodyFor(head, other, registry);
-            if (otherBody.getSpecies() == head.getSpecies()) continue;
+            Pokemon otherHead = headFor(body, other);
+            if (otherHead.getSpecies() == body.getSpecies()) continue;
             taken = other;
-            body = otherBody;
+            head = otherHead;
         }
         int level = Math.max(target.getLevel(), taken.getLevel());
         Component oldName = target.getDisplayName(false).copy();
@@ -264,9 +262,9 @@ public final class MidDuel {
         lp.remove(taken);
         // On retire puis on repose le Pokémon : sinon l'écran du gagnant garde l'ancien nom et l'ancien modèle.
         wp.remove(target);
-        FusionService.makeFusion(registry, head, body, false, false);
-        head.setLevel(level); // après la fusion : Fusionmon fait la moyenne des deux niveaux
-        wp.set(targetSlot, head);
+        Pokemon fusion = Fusions.fuse(head, body);
+        fusion.setLevel(level); // après la fusion : elle prend le niveau du corps
+        wp.set(targetSlot, fusion);
         Pokemon result = wp.get(targetSlot);
         Component newName = result == null ? oldName : result.getDisplayName(false);
         Show.notice(winner, Component.translatable("notice.cobblemonfusion.absorbed", takenName, newName).withStyle(ChatFormatting.LIGHT_PURPLE),
@@ -276,10 +274,10 @@ public final class MidDuel {
         loser.playNotifySound(SoundEvents.WITHER_SPAWN, SoundSource.MASTER, 0.6f, 1.4f);
     }
 
-    /** Ce que la victime apporte : sa tête, ou son corps si sa tête est de la même espèce que celle du gagnant. */
-    private static Pokemon bodyFor(Pokemon head, Pokemon taken, net.minecraft.core.RegistryAccess registry) {
-        if (!FusionData.isFusion(taken)) return taken;
-        Pokemon first = FusionData.readHead(taken, registry);
-        return first.getSpecies() == head.getSpecies() ? FusionData.readBody(taken, registry) : first;
+    /** Ce que la victime apporte : sa tête, ou son corps si sa tête est de la même espèce que le corps du gagnant. */
+    private static Pokemon headFor(Pokemon body, Pokemon taken) {
+        if (!Fusions.isFusion(taken)) return taken;
+        Pokemon first = Fusions.head(taken);
+        return first.getSpecies() == body.getSpecies() ? Fusions.body(taken) : first;
     }
 }

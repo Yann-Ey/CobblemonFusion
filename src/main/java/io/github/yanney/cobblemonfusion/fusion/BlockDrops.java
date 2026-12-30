@@ -58,7 +58,7 @@ public final class BlockDrops {
     private static void spawnFusion(ServerLevel level, BlockPos pos, ServerPlayer player, String blockId, BlockTable.Entry entry,
                                     Random random) {
         boolean shiny = random.nextInt(FusionConfig.get().blocks.shinyOneIn) == 0;
-        Pokemon fusion = FusionFactory.create(level, entry.head(), entry.body(), FusionFactory.blockLevel(random), shiny);
+        Pokemon fusion = FusionFactory.create(entry.head(), entry.body(), FusionFactory.blockLevel(random), shiny);
         Vec3 at = Vec3.atBottomCenterOf(pos);
         // Sans ça, Cobblemon fait disparaître la fusion dès qu'on s'éloigne : elle doit attendre d'être capturée.
         FusionFactory.spawn(level, fusion, at, player.position()).setPersistenceRequired();

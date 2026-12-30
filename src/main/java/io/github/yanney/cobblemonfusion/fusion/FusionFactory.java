@@ -1,6 +1,5 @@
 package io.github.yanney.cobblemonfusion.fusion;
 
-import com.arnau.fusionmon.fusion.FusionService;
 import com.cobblemon.mod.common.CobblemonEntities;
 import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
@@ -19,7 +18,7 @@ import java.util.Set;
 
 /**
  * Fabrique les fusions : tirage des espèces (légendaires rares) et création d'une fusion sauvage dans le monde.
- * La fusion elle-même (nom, types, stats, modèle) est entièrement faite par Fusionmon.
+ * La fusion elle-même (nom, types, stats, modèle) est entièrement faite par Project Fusion.
  */
 public final class FusionFactory {
     /** Étiquettes Cobblemon des espèces « légendaires » au sens large (rares dans les tirages). */
@@ -75,15 +74,14 @@ public final class FusionFactory {
     }
 
     /** Crée la fusion tête × corps au niveau donné (pas encore dans le monde). */
-    public static Pokemon create(ServerLevel level, Species head, Species body, int lvl, boolean shiny) {
-        Pokemon fusion = head.create(lvl);
+    public static Pokemon create(Species head, Species body, int lvl, boolean shiny) {
+        Pokemon headPokemon = head.create(lvl);
         Pokemon bodyPokemon = body.create(lvl);
         if (shiny) {
-            fusion.setShiny(true);
+            headPokemon.setShiny(true);
             bodyPokemon.setShiny(true);
         }
-        FusionService.makeFusion(level.registryAccess(), fusion, bodyPokemon, false, false);
-        return fusion;
+        return Fusions.fuse(headPokemon, bodyPokemon);
     }
 
     /** Fait apparaître un Pokémon sauvage à la position donnée, tourné vers {@code lookAt}. */

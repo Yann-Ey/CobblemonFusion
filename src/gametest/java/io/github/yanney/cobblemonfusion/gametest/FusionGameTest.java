@@ -1,6 +1,5 @@
 package io.github.yanney.cobblemonfusion.gametest;
 
-import com.arnau.fusionmon.fusion.FusionData;
 import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
 import com.cobblemon.mod.common.pokemon.Pokemon;
@@ -8,6 +7,7 @@ import io.github.yanney.cobblemonfusion.fusion.BlockTable;
 import io.github.yanney.cobblemonfusion.fusion.BossFusion;
 import io.github.yanney.cobblemonfusion.fusion.FrenchNames;
 import io.github.yanney.cobblemonfusion.fusion.FusionFactory;
+import io.github.yanney.cobblemonfusion.fusion.Fusions;
 import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -16,15 +16,15 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** Les fusions sortent bien de Fusionmon, et les tables des blocs sont stables pendant une partie. */
+/** Les fusions sortent bien de Project Fusion, et les tables des blocs sont stables pendant une partie. */
 public class FusionGameTest implements FabricGameTest {
 
     @GameTest(template = EMPTY_STRUCTURE, batch = "fusion")
     public void wildFusionIsCreatedBySpeciesPair(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        Pokemon fusion = FusionFactory.create(level, PokemonSpecies.getByName("bulbasaur"),
+        Pokemon fusion = FusionFactory.create(PokemonSpecies.getByName("bulbasaur"),
                 PokemonSpecies.getByName("charmander"), 10, false);
-        helper.assertTrue(FusionData.isFusion(fusion), "Fusionmon n'a pas fusionné le Pokémon");
+        helper.assertTrue(Fusions.isFusion(fusion), "Project Fusion n'a pas fusionné le Pokémon");
         helper.assertTrue(fusion.getLevel() == 10, "mauvais niveau : " + fusion.getLevel());
         Vec3 at = Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2, 2, 2)));
         helper.setBlock(new BlockPos(2, 1, 2), Blocks.STONE);
@@ -36,9 +36,30 @@ public class FusionGameTest implements FabricGameTest {
         });
     }
 
+    /** Une seule espèce refusée par Project Fusion, et un type de bloc ne donnerait rien de toute la partie. */
+    @GameTest(template = EMPTY_STRUCTURE, batch = "fusion_species", timeoutTicks = 200)
+    public void everySpeciesCanBeHeadAndBody(GameTestHelper helper) {
+        var partner = PokemonSpecies.getByName("ditto");
+        java.util.List<String> refused = new java.util.ArrayList<>();
+        for (var species : PokemonSpecies.getImplemented()) {
+            try {
+                Pokemon asHead = FusionFactory.create(species, partner, 10, false);
+                Pokemon asBody = FusionFactory.create(partner, species, 10, false);
+                if (Fusions.head(asHead).getSpecies() != species || Fusions.body(asBody).getSpecies() != species
+                        || asBody.getCurrentHealth() != asBody.getMaxHealth() || asHead.getMoveSet().getMoves().isEmpty()) {
+                    refused.add(species.getName());
+                }
+            } catch (RuntimeException e) {
+                refused.add(species.getName() + " (" + e.getMessage() + ")");
+            }
+        }
+        helper.assertTrue(refused.isEmpty(), "espèces impossibles à fusionner : " + refused);
+        helper.succeed();
+    }
+
     @GameTest(template = EMPTY_STRUCTURE, batch = "fusion_names")
     public void fusionNameIsBuiltFromFrenchNames(GameTestHelper helper) {
-        Pokemon fusion = FusionFactory.create(helper.getLevel(), PokemonSpecies.getByName("applin"),
+        Pokemon fusion = FusionFactory.create(PokemonSpecies.getByName("applin"),
                 PokemonSpecies.getByName("sandslash"), 10, false);
         String name = fusion.getDisplayName(false).getString();
         // Verpom + Sablaireau (et non Applin + Sandslash = « Appslash »).
@@ -69,7 +90,7 @@ public class FusionGameTest implements FabricGameTest {
         var player = helper.makeMockServerPlayerInLevel();
         PokemonEntity boss = BossFusion.spawn(level, helper.absolutePos(new BlockPos(2, 2, 2)), player, new java.util.Random(7));
         helper.assertTrue(BossFusion.isBoss(boss.getPokemon()), "le boss n'est pas marqué");
-        helper.assertTrue(FusionData.isFusion(boss.getPokemon()), "le boss doit être une fusion");
+        helper.assertTrue(Fusions.isFusion(boss.getPokemon()), "le boss doit être une fusion");
         helper.assertTrue(boss.getPokemon().getScaleModifier() > 1.5f, "le boss doit être géant");
         helper.assertTrue(boss.isPersistenceRequired(), "le boss peut disparaître tout seul");
         // La barre du HUD : seulement près du boss, avec le modèle de la fusion et tous ses PV.

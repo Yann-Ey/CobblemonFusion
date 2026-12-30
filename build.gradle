@@ -26,11 +26,6 @@ repositories {
 
 sourceSets {
     // Tests en jeu automatiques (Fabric GameTest) : serveur sans écran, lancé par la CI à chaque push.
-    // Copie minimale de l'API de Fusionmon pour compiler hors ligne (-PfusionStub) : vérification locale seulement,
-    // un jar compilé ainsi n'est pas utilisable (la CI compile toujours contre le vrai Fusionmon).
-    if (project.hasProperty('fusionStub')) {
-        main.java.srcDir 'src/fusionstub/java'
-    }
     gametest {
         compileClasspath += main.compileClasspath + main.output
         runtimeClasspath += main.runtimeClasspath + main.output
@@ -66,31 +61,26 @@ configurations {
     devServerExtra
 }
 
+// Copies locales de deux mods, pour compiler et tester seulement (jamais livrées, dans build/ donc hors Git).
 configurations {
     fusionmonRaw { transitive = false }
+    projectFusionRaw { transitive = false }
 }
 dependencies {
     fusionmonRaw "curse.maven:fusionmon-${project.fusionmon_project}:${project.fusionmon_file}"
+    projectFusionRaw "curse.maven:project-fusion-${project.project_fusion_project}:${project.project_fusion_file}"
 }
 
-// Copie de Fusionmon sans l'attribut Fabric-Loom-Version du manifeste (refait seulement si la version change).
-def fusionmonJar() {
-    def out = file("build/fusionmon/fusionmon-${project.fusionmon_file}.jar")
+/** Recopie un jar en passant chaque fichier dans {@code edit(nom, octets)} (refait seulement si la version change). */
+def patchedJar(Configuration from, File out, Closure<byte[]> edit) {
     if (out.exists()) return out
-    def raw = configurations.fusionmonRaw.singleFile
     out.parentFile.mkdirs()
     def tmp = new File(out.path + '.tmp')
-    new java.util.zip.ZipFile(raw).withCloseable { zip ->
+    new java.util.zip.ZipFile(from.singleFile).withCloseable { zip ->
         new java.util.zip.ZipOutputStream(new FileOutputStream(tmp)).withCloseable { zos ->
             zip.entries().each { e ->
                 zos.putNextEntry(new java.util.zip.ZipEntry(e.name))
-                if (e.name == 'META-INF/MANIFEST.MF') {
-                    def mf = new java.util.jar.Manifest(zip.getInputStream(e))
-                    mf.mainAttributes.remove(new java.util.jar.Attributes.Name('Fabric-Loom-Version'))
-                    mf.write(zos)
-                } else if (!e.isDirectory()) {
-                    zos << zip.getInputStream(e)
-                }
+                if (!e.isDirectory()) zos << edit(e.name, zip.getInputStream(e).bytes)
                 zos.closeEntry()
             }
         }
@@ -99,6 +89,36 @@ def fusionmonJar() {
     return out
 }
 
+// Fusionmon, pour l'add-on « Bouton S'abonner » : fait avec Loom 1.18 (Java 25), notre Loom 1.11 refuse de le charger.
+// On enlève cette mention de version de son manifeste.
+def fusionmonJar() {
+    patchedJar(configurations.fusionmonRaw, file("build/fusionmon/fusionmon-${project.fusionmon_file}.jar")) { String name, byte[] data ->
+        if (name != 'META-INF/MANIFEST.MF') return data
+        def mf = new java.util.jar.Manifest(new ByteArrayInputStream(data))
+        mf.mainAttributes.remove(new java.util.jar.Attributes.Name('Fabric-Loom-Version'))
+        def bytes = new ByteArrayOutputStream()
+        mf.write(bytes)
+        return bytes.toByteArray()
+    }
+}
+
+// Project Fusion : deux de ses mixins citent une méthode sans son type de retour. Le vrai jeu l'accepte, le jeu de
+// développement plante (voir docs/pitfalls.md) : on complète ces deux textes.
+def projectFusionJar() {
+    def missing = ['Lcom/cobblemon/mod/common/pokemon/Pokemon;getPersistentData': '()Lnet/minecraft/class_2487;',
+                   'Lcom/cobblemon/mod/common/pokemon/Species;getTranslatedName': '()Lnet/minecraft/class_5250;']
+    patchedJar(configurations.projectFusionRaw, file("build/projectfusion/projectfusion-${project.project_fusion_file}.jar")) { String name, byte[] data ->
+        if (!name.contains('/mixin/') || !name.endsWith('.class')) return data
+        // Dans un .class, un texte est précédé de l'octet 1 et de sa longueur sur deux octets.
+        def constant = { String t -> '\u0001' + (char) (t.length() >> 8) + (char) (t.length() & 255) + t }
+        def text = new String(data, 'ISO-8859-1')
+        missing.each { target, type -> text = text.replace(constant(target), constant(target + type)) }
+        return text.getBytes('ISO-8859-1')
+    }
+}
+
+fusionmonJar()
+
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
@@ -106,12 +126,8 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
     modImplementation "net.fabricmc:fabric-language-kotlin:${project.kotlin_loader_version}"
     modImplementation "maven.modrinth:cobblemon:${project.cobblemon_version}"
-    // Fusionmon : obligatoire (c'est lui qui fabrique et affiche les fusions).
-    // Son jar est compilé avec Loom 1.18 (qui exige Java 25) : on enlève la mention de version de Loom de son
-    // manifeste (voir fusionmonJar plus bas), sinon notre Loom 1.11 refuse de le charger. Le contenu reste identique.
-    if (!project.hasProperty('fusionStub')) {
-        modImplementation files(fusionmonJar())
-    }
+    // Project Fusion : obligatoire (c'est lui qui fabrique et affiche les fusions).
+    modImplementation files(projectFusionJar())
     // Mega Showdown : facultatif (méga-évolutions des fusions), fourni par le modpack.
     modCompileOnly "maven.modrinth:cobblemon-mega-showdown:${project.mega_showdown_version}"
     // Cobblemon 1.8 embarque GraalVM (combats Showdown) dans ses jars imbriqués, que le mode dev ne charge pas :

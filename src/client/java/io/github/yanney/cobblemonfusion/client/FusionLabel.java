@@ -1,27 +1,23 @@
 package io.github.yanney.cobblemonfusion.client;
 
-import com.arnau.fusionmon.fusion.FusionAspects;
-import com.arnau.fusionmon.fusion.FusionCalculator;
-import com.cobblemon.mod.common.api.pokemon.PokemonSpecies;
+import com.bigdadguys.projectfusion.FusionData;
 import com.cobblemon.mod.common.entity.pokemon.PokemonEntity;
-import com.cobblemon.mod.common.pokemon.Species;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
-/** Nom d'une fusion vue dans le monde : le client ne connaît que sa tête (l'espèce) et son corps (un aspect). */
+/** Nom d'une fusion vue dans le monde : le client ne connaît que son corps (l'espèce) et sa tête (un aspect). */
 public final class FusionLabel {
     private FusionLabel() {}
 
-    /** Le nom de la fusion, ou null si ce n'en est pas une ou si son dresseur l'a surnommée. */
+    /**
+     * Le nom de la fusion (ou son surnom), ou null si ce n'en est pas une. Le surnom compte aussi : Project Fusion y écrit
+     * parfois le nom de la fusion, et Cobblemon afficherait alors « ??? » tant que l'espèce du corps est inconnue du Pokédex.
+     */
     public static MutableComponent of(PokemonEntity entity) {
+        if (FusionData.find(entity.getAspects()) == null) return null;
         Component nickname = entity.getEntityData().get(PokemonEntity.getNICKNAME());
-        if (entity.getEntityData().get(PokemonEntity.getNICKNAME_VISIBLE()) && !nickname.getString().isEmpty()) return null;
-        for (String aspect : entity.getAspects()) {
-            if (!aspect.startsWith(FusionAspects.BODY_SPECIES_PREFIX)) continue;
-            Species body = PokemonSpecies.getByName(aspect.substring(FusionAspects.BODY_SPECIES_PREFIX.length()));
-            if (body == null) return null;
-            return Component.literal(FusionCalculator.name(entity.getExposedSpecies().getName(), body.getName()));
-        }
-        return null;
+        if (entity.getEntityData().get(PokemonEntity.getNICKNAME_VISIBLE()) && !nickname.getString().isEmpty()) return nickname.copy();
+        String name = FusionData.fusedName(entity.getExposedSpecies(), entity.getAspects());
+        return name == null || name.isEmpty() ? null : Component.literal(name);
     }
 }

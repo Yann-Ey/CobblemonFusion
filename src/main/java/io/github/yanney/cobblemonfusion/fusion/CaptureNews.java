@@ -1,6 +1,5 @@
 package io.github.yanney.cobblemonfusion.fusion;
 
-import com.arnau.fusionmon.fusion.FusionData;
 import com.cobblemon.mod.common.api.Priority;
 import com.cobblemon.mod.common.api.events.CobblemonEvents;
 import com.cobblemon.mod.common.api.events.pokemon.PokemonCapturedEvent;
@@ -28,7 +27,7 @@ public final class CaptureNews {
         if (!GameManager.isRunning() || BossFusion.isBoss(pokemon)) return;
         ServerPlayer player = event.getPlayer();
         try {
-            int rarity = rarity(pokemon, player);
+            int rarity = rarity(pokemon);
             if (rarity == FusionRevealPayload.COMMON) return;
             boolean legendary = rarity == FusionRevealPayload.LEGENDARY;
             ChatFormatting color = legendary ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GOLD;
@@ -42,9 +41,8 @@ public final class CaptureNews {
     }
 
     /** Une fusion compte comme légendaire si sa tête ou son corps l'est. */
-    public static int rarity(Pokemon pokemon, ServerPlayer player) {
-        Pokemon body = FusionData.isFusion(pokemon)
-                ? FusionData.readBody(pokemon, player.serverLevel().registryAccess()) : null;
-        return FusionReveal.rarity(pokemon.getSpecies(), body == null ? null : body.getSpecies(), pokemon.getShiny());
+    public static int rarity(Pokemon pokemon) {
+        Pokemon head = Fusions.isFusion(pokemon) ? Fusions.head(pokemon) : null;
+        return FusionReveal.rarity(head == null ? null : head.getSpecies(), pokemon.getSpecies(), pokemon.getShiny());
     }
 }

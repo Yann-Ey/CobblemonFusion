@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Démarre un vrai serveur dédié avec le mod et Fusionmon, attend « Done », puis l'arrête.
+# Démarre un vrai serveur dédié avec le mod et Project Fusion, attend « Done », puis l'arrête.
 # Échoue si le serveur ne démarre pas, ou si une erreur de mixin / exception du mod apparaît.
 set -u
 mkdir -p run
@@ -19,7 +19,7 @@ sleep 3
 status=0
 grep -q "Done (" server-smoke.log || { echo "ÉCHEC : le serveur n'a pas atteint Done"; status=1; }
 grep -q "Cobblemon Fusion chargé" server-smoke.log || { echo "ÉCHEC : le mod n'a pas démarré"; status=1; }
-grep -qi "fusionmon" server-smoke.log || { echo "ÉCHEC : Fusionmon absent du serveur"; status=1; }
+grep -q "cobblemon_project_fusion" server-smoke.log || { echo "ÉCHEC : Project Fusion absent du serveur"; status=1; }
 if grep -nE "Mixin apply.*failed|InvalidInjectionException|MixinTransformerError|NoClassDefFoundError|cobblemonfusion.*(Exception|ERROR)" server-smoke.log; then
   echo "ÉCHEC : erreur du mod ou de mixin"; status=1
 fi

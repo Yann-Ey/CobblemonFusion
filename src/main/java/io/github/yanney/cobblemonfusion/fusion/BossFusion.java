@@ -72,7 +72,7 @@ public final class BossFusion {
         FusionConfig.TwistSettings cfg = FusionConfig.get().twists;
         var head = FusionFactory.randomLegendary(random);
         var body = FusionFactory.randomOther(random, 1.0, head);
-        Pokemon boss = FusionFactory.create(level, head, body, cfg.bossLevel, random.nextInt(FusionConfig.get().blocks.shinyOneIn) == 0);
+        Pokemon boss = FusionFactory.create(head, body, cfg.bossLevel, random.nextInt(FusionConfig.get().blocks.shinyOneIn) == 0);
         boss.getPersistentData().putBoolean(TAG, true);
         boss.setScaleModifier(cfg.bossScale);
         Vec3 at = Vec3.atBottomCenterOf(pos);
